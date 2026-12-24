@@ -37,6 +37,12 @@ test('small files that unpack into huge ones are refused, not opened', () => {
   const pdf = Buffer.concat([Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 20/Kids[${kids.map((k) => `${k} 0 R`).join(' ')}]>>endobj\n3 0 obj<</Length ${z.length}/Filter/FlateDecode>>stream\n`), z, Buffer.from(`\nendstream endobj\n${kids.map((k) => `${k} 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 800]/Contents 3 0 R>>endobj\n`).join('')}trailer<</Root 1 0 R>>\n`)]);
   assert.equal(quick(30000, () => check(new Uint8Array(pdf), { name: 'bomb.pdf' })).status, 'blocked');
 });
+test('a PDF page with millions of letters is skipped and reported', () => {
+  const body = deflateSync(Buffer.from(`BT /F1 9 Tf 10 10 Td ${'(AAAAAAAAAAAAAAAAAAAA)Tj '.repeat(1e5)}ET`)).toString('latin1');
+  const objs = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 400]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>', `<</Length ${body.length}/Filter/FlateDecode>>\nstream\n${body}\nendstream`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+  const pdf = Buffer.from(`%PDF-1.4\n${objs.map((o, i) => `${i + 1} 0 obj\n${o}\nendobj\n`).join('')}trailer\n<</Root 1 0 R>>\n%%EOF`, 'latin1');
+  assert.match(check(new Uint8Array(pdf), { name: 'letters.pdf' }).notes.join(), /too much on it/);
+});
 test('tables built to be slow stay within the time limit', () => {
   const t = `| ${'h |'.repeat(30)}\n|${'---|'.repeat(30)}\n${Array.from({ length: 2900 }, (_, i) => `| ${i % 8 ? 'x' : 'Total'} |${Array.from({ length: 29 }, (_, k) => ` ${(i * k) % 977} |`).join('')}`).join('\n')}`;
   const r = quick(9000, () => check(`${t}\n\nand\n\n${t}`, { time: 3000 }));

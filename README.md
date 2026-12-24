@@ -162,7 +162,7 @@ It does miss things. Two scripts change one digit at a time and count what gets 
 
 Most misses are changes in the last digit, which look the same as rounding. Repeat it with `scripts/invoices.mjs` and `scripts/measure.mjs`.
 
-46 tests run on every push, on Linux, macOS and Windows, and a browser test clicks through the page.
+47 tests run on every push, on Linux, macOS and Windows, and a browser test clicks through the page.
 
 ## Safe with files from strangers
 

@@ -146,6 +146,7 @@ export function readPdf(bytes, { pages: wantPages = false, limit = 1500, time = 
   for (let i = 0; i < list.length; i++) {
     if (i >= limit || Date.now() > until) { notes.push(`Only the first ${i} of ${list.length} pages were checked`); break; }
     const page = i + 1, p = new Page(doc, list[i], { off, fonts }).run();
+    if (p.truncated) { notes.push(`Page ${page} has too much on it to check`); continue; }
     const inside = (g) => g.cx > p.crop[0] && g.cx < p.crop[2] && g.cy > p.crop[1] && g.cy < p.crop[3];
     let glyphs = p.glyphs.filter((g) => !g.layer && !g.icon && inside(g) && g.size > 1);
     const letters = glyphs.filter((g) => !g.blank);
