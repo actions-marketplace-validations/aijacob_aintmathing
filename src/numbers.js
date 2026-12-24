@@ -34,7 +34,9 @@ const count = (s, re) => (s.match(re) ?? []).length;
 /** Does this text write one and a half as 1.5 or as 1,5? */
 export function styleOf(text, fallback) {
   const s = western(text);
-  const comma = 3 * count(s, /\d\.\d{3},\d/g) + 3 * count(s, /(?<![\d.,])\d{1,3}(?:\.\d{3}){2,}(?![\d.,])/g) + 2 * count(s, /\d[ \u00a0\u202f]\d{3},\d/g) + count(s, /(?<![\d.,])\d+,\d{1,2}(?![\d,]|\.\d)/g);
+  // 4.784, 20.525 and 13.650 with never a 4.78 or a 4.7: those dots mark thousands
+  const three = count(s, /(?<![\d.,])[1-9]\d{0,2}\.\d{3}(?![\d.,])/g), other = count(s, /(?<![\d.,])\d+\.(?:\d{1,2}|\d{4,})(?![\d.])/g) + count(s, /(?<![\d.,])0\.\d/g) + count(s, /\d,\d{3}(?!\d)/g);
+  const comma = (three >= 2 && !other ? three : 0) + 3 * count(s, /\d\.\d{3},\d/g) + 3 * count(s, /(?<![\d.,])\d{1,3}(?:\.\d{3}){2,}(?![\d.,])/g) + 2 * count(s, /\d[ \u00a0\u202f]\d{3},\d/g) + count(s, /(?<![\d.,])\d+,\d{1,2}(?![\d,]|\.\d)/g);
   const point = 3 * count(s, /\d,\d{3}\.\d/g) + 3 * count(s, /(?<![\d.,])\d{1,3}(?:,\d{3}){2,}(?![\d,])/g) + count(s, /(?<![\d.,])\d+\.\d{1,2}(?![\d.]|,\d)/g);
   const spaced = count(s, /(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?![\d])/g);
   if (!comma && !point && fallback) return { ...fallback, spaced: spaced > 1 || fallback.spaced };
@@ -163,7 +165,6 @@ export const show = (x, style = { decimal: '.' }) => {
 
 // Ranges. Every value is a small span, and so is every result.
 const EPS = 1e-9;
-export const span = (lo, hi) => (lo <= hi ? { lo, hi, v: (lo + hi) / 2 } : { lo: hi, hi: lo, v: (lo + hi) / 2 });
 export const add = (xs) => { let lo = 0, hi = 0, v = 0; for (const x of xs) { lo += x.lo; hi += x.hi; v += x.v; } return { lo, hi, v }; };
 export const neg = (x) => ({ lo: -x.hi, hi: -x.lo, v: -x.v });
 export const sub = (a, b) => add([a, neg(b)]);

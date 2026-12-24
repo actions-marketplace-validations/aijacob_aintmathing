@@ -52,3 +52,15 @@ test('big tables stay quick', () => {
   assert.deepEqual(run(`name|a|b|c\n${rows}`), []);
   assert.ok(Date.now() - t < 5000);
 });
+test('an amount that looks like a year is still an amount', () => {
+  assert.deepEqual(run('Item|Amount\nDesign|1912\nBuild|5390\nHosting|5646\nSubtotal|12948\nDiscount 10%|-1295\nTotal|11653'), []);
+  assert.deepEqual(run('Item|2026\nDesign|1,912\nBuild|5,390\nTotal|7,302'), []);
+});
+test('thousands with a dot, when nothing in the table has decimals', () => {
+  assert.deepEqual(run('Item|Qty|Unit price|Amount\nDesign|18|473|8.514\nBuild|9|35|315\nHosting|1|847|847\nTotal|||9.676'), []);
+  assert.deepEqual(run('Item|Amount\nDesign|4.784\nBuild|20.525\nHosting|77\nTotal|24.386'), ['wrong total Total: 25.386']);
+});
+test('a gap wider than rounding leaves is worth a look', () => {
+  assert.deepEqual(run('Item|Amount\nA|2769\nB|2312\nC|5567\nD|2694\nE|4805\nTotal|18146'), [], 'one off is rounding');
+  assert.match(run('Item|Amount\nA|2769\nB|2312\nC|5567\nD|2694\nE|4805\nTotal|18150')[0], /^(check|wrong) total/);
+});

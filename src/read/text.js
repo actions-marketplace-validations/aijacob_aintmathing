@@ -16,7 +16,7 @@ export function readText(src, { markdown = true } = {}) {
   const lines = src.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').split('\n'), blocks = [], style = styleOf(src);
   const splitRow = (l) => { const t = l.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, ''); return t.split(/(?<!\\)\|/).map((c) => ({ text: unmark(c.trim()) })); };
   const cols = (l) => l.trim().split(l.includes('\t') ? /\t/ : /\s{2,}/).map((t) => ({ text: unmark(t.trim()) }));
-  let i = 0, fence = null, title = '';
+  let i = 0, fence = null, title = '', noGrid = 0;
   if (markdown && lines[0] === '---') { const e = lines.indexOf('---', 1); if (e > 0 && e < 60) i = e + 1; }
   while (i < lines.length) {
     const l = lines[i];
@@ -36,7 +36,7 @@ export function readText(src, { markdown = true } = {}) {
     if (h && markdown) { title = unmark(h[2]); blocks.push({ kind: 'h', level: h[1].length, text: title, line: i + 1 }); i++; continue; }
     // Lines split by tabs, or lined up with spaces
     const gridLine = (x) => x.trim() && (x.includes('\t') || /\S\s{2,}\S/.test(x.trim())) && !LIST.test(x) && !/[.!?]\s{2}\p{Lu}/u.test(x);
-    if (gridLine(l) && gridLine(next)) {
+    if (i >= noGrid && gridLine(l) && gridLine(next)) {
       const rows = [], from = i, at = [];
       while (i < lines.length && (gridLine(lines[i]) || /^[\s\-=_+]+$/.test(lines[i]) && lines[i].trim())) { if (!/^[\s\-=_+|]+$/.test(lines[i])) { rows.push(cols(lines[i])); at.push(i + 1); } i++; }
       const w = Math.max(...rows.map((r) => r.length)), some = rows.filter((r) => r.some((c) => cellNumber(c.text, style))).length;
@@ -45,6 +45,7 @@ export function readText(src, { markdown = true } = {}) {
         blocks.push({ kind: 'table', rows, line: from + 1, lines: at, name: title });
         continue;
       }
+      noGrid = i; // not a table, so don't try again from every line of it
       i = from;
     }
     const li = LIST.exec(l);
@@ -60,7 +61,7 @@ export function readText(src, { markdown = true } = {}) {
       continue;
     }
     const para = [], from = i;
-    while (i < lines.length && lines[i].trim() && !/^\s*(```|~~~|#{1,6}\s)/.test(lines[i]) && !(i > from && LIST.test(lines[i])) && !(i > from && gridLine(lines[i]) && gridLine(lines[i + 1] ?? '')) && !(i > from && lines[i].includes('|') && /^\s*\|?\s*:?-+/.test(lines[i + 1] ?? ''))) { para.push(lines[i].trim()); i++; }
+    while (i < lines.length && lines[i].trim() && !/^\s*(```|~~~|#{1,6}\s)/.test(lines[i]) && !(i > from && LIST.test(lines[i])) && !(i > from && i >= noGrid && gridLine(lines[i]) && gridLine(lines[i + 1] ?? '')) && !(i > from && lines[i].includes('|') && /^\s*\|?\s*:?-+/.test(lines[i + 1] ?? ''))) { para.push(lines[i].trim()); i++; }
     if (!para.length) { para.push(l.trim()); i++; }
     // A run of "label: amount" lines inside a paragraph
     let a = 0;

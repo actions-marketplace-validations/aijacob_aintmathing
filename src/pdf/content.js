@@ -14,7 +14,7 @@ const box = (pts) => {
   for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   return [x0, y0, x1, y1];
 };
-export const quad = (m, x0, y0, x1, y1) => box([[px(m, x0, y0), py(m, x0, y0)], [px(m, x1, y0), py(m, x1, y0)], [px(m, x0, y1), py(m, x0, y1)], [px(m, x1, y1), py(m, x1, y1)]]);
+const quad = (m, x0, y0, x1, y1) => box([[px(m, x0, y0), py(m, x0, y0)], [px(m, x1, y0), py(m, x1, y0)], [px(m, x0, y1), py(m, x0, y1)], [px(m, x1, y1), py(m, x1, y1)]]);
 const meet = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
 const square = (m) => (Math.abs(m[1]) < 1e-4 && Math.abs(m[2]) < 1e-4) || (Math.abs(m[0]) < 1e-4 && Math.abs(m[3]) < 1e-4);
 
@@ -289,28 +289,5 @@ export class Page {
     if (bb?.length === 4) { st.clip = meet(st.clip, quad(st.m, ...bb)); if (!square(st.m)) st.clipExact = false; }
     this.exec(data, key, doc.dict(x.dict.get('Resources')) ?? res, st, depth + 1);
     this.active.delete(key);
-  }
-
-  /** Draw an annotation's appearance on top of the page. */
-  annotation(a) {
-    const { doc } = this, rect = doc.array(a.get('Rect'))?.map((n) => doc.num(n));
-    if (rect?.length !== 4) return null;
-    const r = box([[rect[0], rect[1]], [rect[2], rect[3]]]), from = this.paints.length;
-    let n = doc.resolve(doc.dict(a.get('AP'))?.get('N'));
-    let ref = doc.dict(a.get('AP'))?.get('N');
-    if (n instanceof Map) { const st = doc.resolve(a.get('AS'))?.name; ref = n.get(st); n = doc.resolve(ref); }
-    if (n instanceof Stream) {
-      const bb = doc.array(n.dict.get('BBox'))?.map((v) => doc.num(v)) ?? [0, 0, r[2] - r[0], r[3] - r[1]];
-      const m = doc.array(n.dict.get('Matrix'))?.map((v) => doc.num(v)) ?? [1, 0, 0, 1, 0, 0];
-      const q = quad(m.length === 6 ? m : [1, 0, 0, 1, 0, 0], ...bb), sx = q[2] - q[0] ? (r[2] - r[0]) / (q[2] - q[0]) : 1, sy = q[3] - q[1] ? (r[3] - r[1]) / (q[3] - q[1]) : 1;
-      const glyphs = this.glyphs.length;
-      this.form(n, ref, this.initial(), 1, null, false, [sx, 0, 0, sy, r[0] - q[0] * sx, r[1] - q[1] * sy]);
-      for (let i = glyphs; i < this.glyphs.length; i++) this.glyphs[i].annot = true;
-    } else if (doc.resolve(a.get('Subtype'))?.name === 'Square') {
-      const ic = doc.array(a.get('IC'))?.map((v) => doc.num(v));
-      if (ic?.length) this.paint('fill', r, { ...this.initial(), fill: byCount(ic), alpha: doc.num(a.get('CA'), 1) }, {});
-    }
-    for (let i = from; i < this.paints.length; i++) this.paints[i].annot = a;
-    return r;
   }
 }

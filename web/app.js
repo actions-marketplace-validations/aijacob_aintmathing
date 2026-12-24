@@ -7,13 +7,13 @@
   const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 
   // The checks run in a worker, so a big file does not freeze the page.
-  let worker = null, job = 0;
+  let worker = null, job = 0, source = null;
   const code = `${$('engine').textContent}\nonmessage=(e)=>{let r;try{r=Aintmathing.mark(e.data.input,e.data.name)}catch(x){r={status:'blocked',message:'Something went wrong while reading this file'}}postMessage({id:e.data.id,r})}`;
   function run(input, name) {
     if (worker) { worker.onmessage = null; worker.terminate(); }
     const id = ++job;
-    try { worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))); } catch { worker = null; }
-    if (!worker) return import('data:text/javascript,').catch(() => {}).then(() => window.Aintmathing.mark(input, name));
+    try { source ??= URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); worker = new Worker(source); } catch { worker = null; }
+    if (!worker) return Promise.resolve().then(() => window.Aintmathing.mark(input, name));
     return new Promise((ok) => { worker.onmessage = (e) => { if (e.data.id === id) ok(e.data.r); }; worker.onerror = () => ok({ status: 'blocked', message: 'This file is too much for this browser. Try the command line version' }); worker.postMessage({ id, input, name }); });
   }
 
@@ -161,19 +161,44 @@
     if (byUser && matchMedia('(max-width: 880px)').matches) $('result').scrollIntoView({ block: 'start' });
     if (byUser) $('verdict').focus({ preventScroll: true });
   }
+  /** Several files: check them all, then list them with the worst first. */
+  async function openAll(files) {
+    press(null);
+    const list = [...files].slice(0, 50), done = [], turn = ++batch;
+    if (list.length === 1) { hideFiles(); takeFile(list[0]); return; }
+    $('files').hidden = true;
+    for (const [i, f] of list.entries()) {
+      $('verdict').className = 'look'; $('verdict').textContent = `Checking ${i + 1} of ${list.length}`; $('summary').textContent = f.name; $('paper').replaceChildren(); $('findings').replaceChildren(); $('actions').hidden = true;
+      const r = f.size > 1e8 ? { status: 'blocked', message: 'It is larger than 100 MB' } : await run(new Uint8Array(await f.arrayBuffer()), f.name);
+      if (turn !== batch) return;
+      done.push({ r, name: f.name });
+    }
+    const rank = { wrong: 0, check: 1, blocked: 2, 'adds-up': 3 }, word = ({ r }) => (r.status === 'blocked' ? 'not checked' : r.status === 'wrong' ? `${r.findings.filter((f) => f.level === 'wrong').length} wrong` : r.status === 'check' ? 'to look at' : r.stats.numbers ? 'adds up' : 'no numbers');
+    done.sort((a, b) => rank[a.r.status] - rank[b.r.status]);
+    $('files').replaceChildren(...done.map((d) => {
+      const b = el('button', { type: 'button' }, el('span', { className: 'file-name' }, d.name), el('span', { className: `file-word ${d.r.status}` }, word(d)));
+      b.addEventListener('click', () => { for (const o of $('files').querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b)); show(d.r, d.name); });
+      return el('li', {}, b);
+    }));
+    $('files').hidden = false;
+    $('files').querySelector('button').click();
+    if (matchMedia('(max-width: 880px)').matches) $('result').scrollIntoView({ block: 'start' });
+  }
+  let batch = 0;
+  const hideFiles = () => { batch++; $('files').hidden = true; $('files').replaceChildren(); };
   const press = (b) => { for (const o of $('samples').querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b)); };
   const takeFile = async (f) => { if (!f) return; press(null); if (f.size > 1e8) { show({ status: 'blocked', message: 'It is larger than 100 MB' }, f.name); return; } open(new Uint8Array(await f.arrayBuffer()), f.name, true); };
-  $('file').addEventListener('change', (e) => { takeFile(e.target.files[0]); e.target.value = ''; });
+  $('file').addEventListener('change', (e) => { const list = [...e.target.files]; e.target.value = ''; if (list.length) openAll(list); });
   const over = (on) => $('drop').classList.toggle('over', on);
   addEventListener('dragover', (e) => { e.preventDefault(); over(true); });
   addEventListener('dragleave', (e) => { if (!e.relatedTarget) over(false); });
-  addEventListener('drop', (e) => { e.preventDefault(); over(false); takeFile(e.dataTransfer.files[0]); });
+  addEventListener('drop', (e) => { e.preventDefault(); over(false); if (e.dataTransfer.files.length) openAll(e.dataTransfer.files); });
   $('paste-open').addEventListener('click', () => { const on = $('paste').hidden; $('paste').hidden = !on; $('paste-open').setAttribute('aria-expanded', String(on)); if (on) $('paste-text').focus(); });
-  $('paste').addEventListener('submit', (e) => { e.preventDefault(); const t = $('paste-text').value; if (t.trim()) { press(null); open(t, 'Your text', true); } });
-  addEventListener('paste', (e) => { if (/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return; const f = e.clipboardData.files[0], t = e.clipboardData.getData('text/plain'); if (f) takeFile(f); else if (t.trim()) { press(null); open(t, 'Your text', true); } });
+  $('paste').addEventListener('submit', (e) => { e.preventDefault(); const t = $('paste-text').value; if (t.trim()) { press(null); hideFiles(); open(t, 'Your text', true); } });
+  addEventListener('paste', (e) => { if (/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return; const f = e.clipboardData.files[0], t = e.clipboardData.getData('text/plain'); if (f) openAll([f]); else if (t.trim()) { press(null); hideFiles(); open(t, 'Your text', true); } });
   $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(listText); } catch { const a = el('textarea', { value: listText }); document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } $('copy').textContent = 'Copied'; setTimeout(() => { $('copy').textContent = 'Copy the list'; }, 1600); });
   $('print').addEventListener('click', () => print());
-  const buttons = SAMPLES.map((s) => { const b = el('button', { type: 'button', className: 'text-button', 'aria-pressed': 'false' }, s.title); b.addEventListener('click', () => { press(b); open(bytes(s.data), s.name, true); }); $('samples').append(b); return b; });
+  const buttons = SAMPLES.map((s) => { const b = el('button', { type: 'button', className: 'text-button', 'aria-pressed': 'false' }, s.title); b.addEventListener('click', () => { press(b); hideFiles(); open(bytes(s.data), s.name, true); }); $('samples').append(b); return b; });
   $('see-real').addEventListener('click', () => { buttons[3].click(); $('result').scrollIntoView({ block: 'start' }); });
   press(buttons[0]); open(bytes(SAMPLES[0].data), SAMPLES[0].name, false);
 })();

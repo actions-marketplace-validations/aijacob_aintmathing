@@ -1,5 +1,6 @@
 // Clicks through the built page in a real browser: node test/browser/click.mjs
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const { chromium } = await import('playwright');
 const root = fileURLToPath(new URL('../../', import.meta.url)), url = pathToFileURL(`${root}docs/index.html`).href;
@@ -27,6 +28,13 @@ for (const [width, height, scheme] of [[1440, 900, 'light'], [390, 844, 'dark']]
   assert.equal(await page.locator('#paper img').count(), 0, 'text stays text');
   await page.setInputFiles('#file', { name: 'broken.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 nope') }); await settle('broken.pdf:'); assert.match(await verdict(), /could not check/);
   await page.setInputFiles('#file', `${root}samples/q3-report.docx`); await settle('q3-report.docx:'); assert.equal(await items.count(), 7);
+  await page.setInputFiles('#file', [['samples/', 'q3-report.docx'], ['', 'fine.md'], ['test/fixtures/', 'aes-256.pdf'], ['test/fixtures/', 'password.pdf']].map(([dir, name]) => ({ name, mimeType: 'application/octet-stream', buffer: dir ? readFileSync(root + dir + name) : Buffer.from('15 x 480 = 7,200') })));
+  await page.waitForFunction(() => !document.getElementById('files').hidden, null, { timeout: 20000 });
+  assert.deepEqual((await page.locator('#files button').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim()), ['q3-report.docx 4 wrong', 'aes-256.pdf 3 wrong', 'password.pdf not checked', 'fine.md adds up']);
+  await page.locator('#files button').nth(1).click(); await settle('aes-256.pdf:'); assert.equal(await marks.count(), 3);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `file list fits ${width}`);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${width}.png` });
+  await page.getByRole('button', { name: 'Quote', exact: true }).click(); await settle('quote-harbour-cafe.pdf:'); assert.ok(await page.locator('#files').isHidden());
   await page.close();
 }
 await browser.close();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--CSP-->
 <title>aintmathing: spellcheck for numbers</title>
-<meta name="description" content="Free number checker for quotes, invoices, reports and spreadsheets. Finds totals that don't add up, wrong percentages and dates on the wrong weekday in PDF, Word, Excel and PowerPoint files. Nothing is uploaded.">
+<meta name="description" content="Free checker for the numbers in quotes, reports and spreadsheets. Finds totals that don't add up and wrong percentages. Nothing is uploaded.">
 <meta property="og:title" content="aintmathing: spellcheck for numbers">
 <meta property="og:description" content="Drop in a quote, a report or a spreadsheet and get it back marked in red pen. No AI, no upload.">
 <meta property="og:type" content="website">
@@ -18,7 +18,14 @@
 <meta name="twitter:image" content="https://aijacob.github.io/aintmathing/social.png">
 <meta name="author" content="Athul Iyju Jacob">
 <link rel="canonical" href="https://aijacob.github.io/aintmathing/">
+<meta property="og:site_name" content="aintmathing">
+<meta property="og:image:type" content="image/png">
+<meta name="theme-color" content="#f3f6fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2925" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
 <link rel="icon" href="<!--ICON-->">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"aintmathing","url":"https://aijacob.github.io/aintmathing/","description":"Free checker for the numbers in documents. Finds totals that don't add up, wrong percentages and dates on the wrong weekday in PDF, Word, Excel and PowerPoint files.","applicationCategory":"BusinessApplication","operatingSystem":"Any","isAccessibleForFree":true,"license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Athul Iyju Jacob","url":"https://athuliyjujacob.com","sameAs":["https://github.com/aijacob"]}}</script>
 <!--STYLE-->
 </head>
 <body>
@@ -30,11 +37,11 @@
   <section class="desk" id="desk">
     <div class="ask">
       <h1>Spellcheck for numbers</h1>
-      <p class="lead">Drop in a quote, a report or a spreadsheet. You get it back marked in red pen: totals that don't add up, wrong percentages, dates on the wrong weekday.</p>
+      <p class="lead">aintmathing is a free checker for the numbers in your documents. Drop in a quote, a report or a spreadsheet and get it back marked in red pen: totals that don't add up, wrong percentages, dates on the wrong weekday.</p>
       <label class="drop" id="drop">
         <input type="file" id="file" multiple accept=".pdf,.docx,.docm,.xlsx,.xlsm,.pptx,.pptm,.csv,.tsv,.md,.txt">
-        <span class="drop-main">Choose a file</span>
-        <span class="drop-sub">or drop it here. PDF, Word, Excel, PowerPoint, CSV or text</span>
+        <span class="drop-main">Choose files</span>
+        <span class="drop-sub">or drop them here. PDF, Word, Excel, PowerPoint, CSV or text</span>
       </label>
       <button class="text-button" id="paste-open" type="button" aria-expanded="false" aria-controls="paste">Paste text instead</button>
       <form id="paste" hidden>
@@ -42,11 +49,12 @@
         <textarea id="paste-text" rows="6" spellcheck="false"></textarea>
         <button class="button" type="submit">Check it</button>
       </form>
-      <p class="quiet">Your file stays on your device. This page is not allowed to connect to anything.</p>
+      <p class="quiet">Your files stay on your device. This page is not allowed to connect to anything, and there is no tracking.</p>
       <div class="samples" id="samples" role="group" aria-label="Sample files"><span>Try one:</span></div>
     </div>
     <div class="result" id="result" aria-live="polite">
-      <div class="result-head"><h2 id="verdict" tabindex="-1"></h2><p id="summary"></p><div class="actions" id="actions" hidden><button class="text-button" id="copy" type="button">Copy the list</button><button class="text-button" id="print" type="button">Print or save as PDF</button></div></div>
+      <ul class="files" id="files" aria-label="Checked files" hidden></ul>
+      <div class="result-head"><h2 id="verdict" tabindex="-1">Your marked page appears here</h2><p id="summary"></p><div class="actions" id="actions" hidden><button class="text-button" id="copy" type="button">Copy the list</button><button class="text-button" id="print" type="button">Print or save as PDF</button></div></div>
       <div class="marked">
         <div class="paper-wrap"><div id="paper"></div></div>
         <ol class="findings" id="findings"></ol>
@@ -74,6 +82,11 @@
     <p class="quiet">Rounding is not a mistake: three times 33.3% may add up to 100%. It can't tell whether a number is true, only whether your numbers agree with each other. It can't read scans.</p>
   </section>
 
+  <section class="terminal" id="privacy">
+    <h2>Privacy</h2>
+    <p>Your files are read by the page itself, on your device. Nothing is uploaded, stored or counted: there are no cookies, no analytics and no server that could keep a copy. The page also carries a rule that makes your browser refuse any connection it might try.</p>
+  </section>
+
   <section class="terminal" id="terminal">
     <h2>For people with a terminal</h2>
     <p>The same checks run on whole folders, in GitHub Actions, before each commit and inside coding agents. Needs Node 20.</p>
@@ -81,7 +94,7 @@
     <p><a href="https://github.com/aijacob/aintmathing">Setup on GitHub</a></p>
   </section>
 </main>
-<footer><p>Made by <a href="https://athuliyjujacob.com">Athul Iyju Jacob</a>. Free and open source under the MIT licence.</p></footer>
+<footer><p>Made by <a href="https://athuliyjujacob.com">Athul Iyju Jacob</a>. Free and open source under the MIT licence. <a href="#privacy">Privacy</a>. Questions: <a href="mailto:aijacob@oldport.ae">aijacob@oldport.ae</a></p></footer>
 <!--SCRIPTS-->
 </body>
 </html>

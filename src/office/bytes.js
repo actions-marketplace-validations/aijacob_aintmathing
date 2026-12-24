@@ -11,8 +11,6 @@ export const fromLatin1 = (str) => {
   return b;
 };
 export const utf8 = (b) => new TextDecoder('utf-8').decode(b);
-export const toUtf8 = (s) => new TextEncoder().encode(s);
-
 /** Decode an XML part, honouring a UTF-16 byte order mark. */
 export const decodeXml = (b) => {
   if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b);
@@ -54,23 +52,3 @@ export const startsWith = (b, s, at = 0) => {
   return true;
 };
 
-let crcTable;
-export const crc32 = (b) => {
-  if (!crcTable) {
-    crcTable = new Uint32Array(256);
-    for (let n = 0; n < 256; n++) {
-      let c = n;
-      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-      crcTable[n] = c >>> 0;
-    }
-  }
-  let c = 0xffffffff;
-  for (let i = 0; i < b.length; i++) c = crcTable[(c ^ b[i]) & 255] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-};
-
-/** One line of readable text, trimmed to a sensible length. */
-export const snippet = (s, max = 160) => {
-  const t = String(s).replace(/[\u0000-\u001f\u007f\u00a0\s]+/g, ' ').trim();
-  return t.length > max ? t.slice(0, max - 1).trimEnd() + '\u2026' : t;
-};

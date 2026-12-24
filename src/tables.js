@@ -2,18 +2,20 @@
 import { cellNumber, isNothing, styleOf, add, neg, mul, div, sub, times, agree, same, show, writeLike } from './numbers.js';
 import { isTotal, isGrand, isAverage, isMinus, isTax, isPart, isRate, isShare, isChange, isQty, isPrice, isAmount } from './words.js';
 
+export class Slow extends Error {}
 const MAX_ROWS = 3000, MAX_COLS = 40;
 const zero = { v: 0, lo: 0, hi: 0 };
 const exact = (x) => ({ v: x.v, lo: x.v, hi: x.v });
 
 /** Work out which cells hold numbers, what each row and column is called, and where the headings end. */
-export function readGrid(block, docStyle) {
+function readGrid(block, docStyle) {
   const rows = block.rows.slice(0, MAX_ROWS), n = rows.length, w = Math.min(MAX_COLS, Math.max(0, ...rows.map((r) => r.length)));
   const style = styleOf(rows.map((r) => r.map((c) => c?.text ?? '').join('  ')).join('\n'), docStyle);
   const val = rows.map((r) => Array.from({ length: w }, (_, c) => { const x = r[c]; return !x ? null : x.value !== undefined ? x.value : cellNumber(x.text, style); }));
   const text = (r, c) => rows[r]?.[c]?.text?.trim() ?? '';
   let head = 0;
-  while (head < n && head < 6 && val[head].every((v) => !v || v.year) && rows[head].some((c) => c?.text?.trim())) head++;
+  // Years count as headings. One lone "1912" next to a name, below the first row, is an amount.
+  while (head < n && head < 6 && val[head].every((v) => !v || v.year) && rows[head].some((c) => c?.text?.trim()) && (head === 0 || val[head].filter(Boolean).length !== 1 || !rows[head].some((c, i) => !val[head][i] && /\p{L}/u.test(c?.text ?? '')))) head++;
   if (block.header) head = Math.max(head, block.header);
   // "1 | 2 | 3 | 4" under the headings numbers the columns
   for (let r = head; r < Math.min(n, head + 2); r++) { const v = val[r].filter(Boolean); if (v.length >= 3 && v.every((x, i) => x.whole && x.v === v[0].v + i) && v[0].v <= 3 && !rows[r].some((c, k) => c?.text?.trim() && !val[r][k])) { head = r + 1; val[r] = val[r].map(() => null); } }
@@ -31,7 +33,7 @@ export function readGrid(block, docStyle) {
 }
 
 const flip = (g) => ({
-  n: g.w, w: g.n, head: 0, style: g.style, flipped: true, ok: g.ok, allText: g.allText,
+  n: g.w, w: g.n, head: 0, style: g.style, flipped: true, ok: g.ok, until: g.until, allText: g.allText,
   val: Array.from({ length: g.w }, (_, c) => Array.from({ length: g.n }, (_, r) => (r < g.head ? null : g.val[r][c]))),
   rowName: g.colName, colName: g.rowName, text: (r, c) => g.text(c, r),
 });
@@ -39,16 +41,17 @@ const at = (g, r, c) => (g.flipped ? [c, r] : [r, c]);
 
 /** Every sensible way the rows above could add up to row t. More ways means fewer false alarms. */
 function ways(g, t, c, totals) {
+  if (g.until && Date.now() > g.until) throw new Slow();
   const above = [];
   for (let r = g.head; r < t; r++) if (g.val[r][c] && !(g.val[r][c].year && !g.val[t][c].year && g.val[r][c].v !== 0 && g.colYears?.[c])) above.push(r);
   const usual = (r) => (isMinus(g.rowName[r]) && g.val[r][c].v > 0 ? -1 : 1);
   // "odd" ways need a minus nobody announced. They can clear a total, but never convict another one.
-  const out = [], push = (rows, signs) => { if (rows.length > 1) out.push({ rows, signs: signs ?? rows.map(usual), odd: !!signs && signs.some((s, i) => s !== usual(rows[i])) }); };
+  const out = [], push = (rows, signs, cut) => { if (rows.length > 1) out.push({ rows, cut, signs: signs ?? rows.map(usual), odd: !!signs && signs.some((s, i) => s !== usual(rows[i])) }); };
   const plain = above.filter((r) => !totals.has(r)), lastTotal = Math.max(-1, ...above.filter((r) => totals.has(r)));
-  const since = plain.filter((r) => r > lastTotal);
+  const since = plain.filter((r) => r > lastTotal), huge = above.length > 500; // a long sheet: stay close to the total
   push(since);
-  push(plain);
-  const parts = plain.filter((r) => !isPart(g.rowName[r]));
+  if (!huge) push(plain);
+  const parts = huge ? plain : plain.filter((r) => !isPart(g.rowName[r]));
   if (parts.length < plain.length) push(parts);
   if (lastTotal >= 0) {
     const tail = [lastTotal, ...since];
@@ -56,10 +59,10 @@ function ways(g, t, c, totals) {
     const subs = above.filter((r) => totals.has(r));
     push(subs); push([...subs, ...since]);
     // rows no subtotal covers, together with the subtotals
-    push([...plain.filter((r) => r < subs[0]), ...subs, ...since]);
+    if (!huge) push([...plain.filter((r) => r < subs[0]), ...subs, ...since]);
     if (subs.length <= 5) for (let k = 0; k < 1 << subs.length; k++) push(subs, subs.map((_, i) => (k >> i & 1 ? -1 : 1)));
   }
-  for (let i = 1; i < Math.min(above.length - 1, above.length > 400 ? 3 : 60); i++) { push(plain.slice(i)); push(above.slice(i)); }
+  for (let i = 1; i < Math.min(above.length - 1, huge ? 0 : above.length > 150 ? 3 : 60); i++) { push(plain.slice(i), null, true); push(above.slice(i), null, true); }
   if (plain.length >= 2 && plain.length <= 6) for (let k = 1; k < 1 << plain.length; k++) push(plain, plain.map((_, i) => (k >> i & 1 ? -1 : 1)));
   return out;
 }
@@ -148,12 +151,16 @@ function sums(g, out) {
       if (hit) {
         // Fits only if the rows were rounded. Say so quietly, unless every other total in the table is exact.
         const items = hit.w.rows.map((r) => g.val[r][c]).filter(Boolean), small = items.every((x) => x.whole && !x.unit && Math.abs(x.v) < 100) && items.length <= 12;
-        const level = loose === 1 && strict >= 2 ? 'wrong' : small && !rounded && loose === 1 && !g.flipped ? 'check' : 'note';
-        out.push({ id: 'total', level, g, r: t, c, stated: T, expected: hit.s.v, uses: hit.w.rows.map((r) => [r, c]), math: mathSum(g, hit.w, c), subject: name || 'The total', rounding: level !== 'wrong', hint: level === 'wrong' ? why(g, hit.w, c, T, hit.s)?.text : 'That is normal if the parts were rounded before they were added.' });
+        // Rounding errors mostly cancel out. A gap much wider than they usually leave is a slip.
+        const step = 10 ** -Math.max(T.dec, 0) * T.scale, slips = Math.abs(hit.s.v - T.v) / step, odd = slips > Math.max(1.5, 2.6 * Math.sqrt((items.length + 1) / 12) + 0.01) && loose === 1 && T.unit !== '%';
+        const level = loose === 1 && strict >= 2 ? 'wrong' : (small && !rounded && loose === 1 && !g.flipped) || odd ? 'check' : 'note';
+        out.push({ id: 'total', level, g, r: t, c, stated: T, expected: hit.s.v, uses: hit.w.rows.map((r) => [r, c]), math: mathSum(g, hit.w, c), subject: name || 'The total', rounding: level === 'note' || !odd && level === 'check', hint: level === 'wrong' || odd ? why(g, hit.w, c, T, hit.s)?.text ?? 'The gap is wider than rounding usually leaves.' : 'That is normal if the parts were rounded before they were added.' });
         continue;
       }
       const near = good.find((x) => x.c !== c && !x.hit.w.odd && !isRate(g.colName[x.c]));
-      let w = near ? { rows: near.hit.w.rows, signs: near.hit.w.signs } : list[0];
+      // Judge by the plain reading that comes closest. A total far from one grouping may be right next to another.
+      const plainWays = list.filter((x) => !x.odd && !x.cut), gap = (x) => Math.abs(sumOf(g, x, c).v - T.v);
+      let w = near ? { rows: near.hit.w.rows, signs: near.hit.w.signs } : plainWays.find((x) => why(g, x, c, T, sumOf(g, x, c))) ?? plainWays.find((x) => gap(x) <= Math.abs(T.v) * 0.1) ?? list[0];
       const items = w.rows.map((r) => g.val[r][c]).filter(Boolean);
       if (!items.length || items.filter((x) => x.v).length < (near ? 1 : 2)) continue;
       const s = sumOf(g, w, c), vals = items.map((x) => x.v), max = Math.max(...vals), min = Math.min(...vals);
@@ -161,7 +168,7 @@ function sums(g, out) {
       if (items.some((x) => x.unit === '%') && Math.abs(T.v - 100) > 1e-9 && Math.abs(s.v - 100) > 0.6 && !near) continue;
       if (items.some((x) => x.unit === '%') !== (T.unit === '%')) continue;
       const tale = why(g, w, c, T, s);
-      if (T.v <= max && T.v >= min && items.length > 1 && !(good.length > 1 && ['zeros', 'swapped', 'digit'].includes(tale?.kind))) continue;
+      if (T.v <= max && T.v >= min && items.length > 1 && !(good.length > 1 && ['zeros', 'swapped', 'digit'].includes(tale?.kind)) && !(tale?.kind === 'digit' && tale.len >= 5 && cols.length === 1)) continue;
       // A row this column cannot read (":" or "n/a") means the sum is not the whole story.
       if (w.rows.some((r) => !g.val[r][c] && g.text(r, c) && !isNothing(g.text(r, c)))) continue;
       if (near && items.length < 2) continue;
@@ -294,6 +301,7 @@ function relations(g, out) {
   const found = [];
   for (const { c: k, pct } of cols) {
     let best = null;
+    if (g.until && Date.now() > g.until) throw new Slow();
     for (const { c: a, pct: ap } of cols) {
       if (a === k) continue;
       for (const { c: b, pct: bp } of cols) {
@@ -307,6 +315,7 @@ function relations(g, out) {
           const hold = [], fail = [], soft = [];
           let digits = 0;
           for (const r of rows) {
+            if (fail.length > 40 && hold.length < fail.length) break; // not a rule this table follows
             const A = g.val[r][a], B = g.val[r][b], K = g.val[r][k];
             if (!A || !B || !K) continue;
             const x = R.f(exact(A), exact(B));
@@ -456,9 +465,9 @@ function formulas(g, block, out) {
 }
 
 /** Run every table check, then untangle findings that share one cause. */
-export function checkTable(block, docStyle) {
+export function checkTable(block, docStyle, until) {
   const g = readGrid(block, docStyle), raw = [];
-  g.caption = block.name ?? ''; g.partial = !!block.partial;
+  g.caption = block.name ?? ''; g.partial = !!block.partial; g.until = until;
   if (g.val.flat().filter(Boolean).length < 2) return { found: [], grid: g, ok: [] };
   formulas(g, block, raw);
   relations(g, raw); shares(g, raw); counts(g, raw); sums(g, raw); sideways(g, raw); averages(g, raw); taxes(g, raw);

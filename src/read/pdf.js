@@ -137,9 +137,9 @@ function upright(glyphs, paints, crop, turn) {
 
 export const boxOf = (gs) => { let b = null; for (const g of gs) if (g) b = b ? [Math.min(b[0], g.x0), Math.min(b[1], g.y0), Math.max(b[2], g.x1), Math.max(b[3], g.y1)] : [g.x0, g.y0, g.x1, g.y1]; return b; };
 
-export function readPdf(bytes, { pages: wantPages = false, limit = 1500, time = 60000 } = {}) {
+export function readPdf(bytes, { pages: wantPages = false, limit = 1500, time = 30000 } = {}) {
   let doc;
-  try { doc = new Doc(bytes); } catch (e) { if (e instanceof Locked) throw new Error('This PDF is locked. Save an unlocked copy and try that'); throw e; }
+  try { doc = new Doc(bytes); } catch (e) { if (e instanceof Locked) throw new Error('This PDF needs a password. Save a copy without one and try that'); throw e; }
   const list = doc.pages(), off = hiddenLayers(doc), fonts = new Map(), blocks = [], sheets = [], notes = [], until = Date.now() + time;
   let scans = 0, unreadable = 0, lastHadTable = false;
   if (!list.length) throw new Error('This PDF has no pages');

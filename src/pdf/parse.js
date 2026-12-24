@@ -1,6 +1,7 @@
 // A small PDF object reader: enough to walk any page tree, survive broken files, and write a clean copy.
 import { latin1, fromLatin1, indexOf, lastIndexOf, startsWith } from '../office/bytes.js';
-import { inflate } from '../office/inflate.js';
+import { inflate, TooBig } from '../office/inflate.js';
+import { unlock } from './crypt.js';
 
 const names = new Map();
 export class Name { constructor(n) { this.name = n; } static of(n) { let x = names.get(n); if (!x) names.set(n, x = new Name(n)); return x; } }
@@ -10,6 +11,8 @@ export class Stream { constructor(dict, raw) { this.dict = dict; this.raw = raw;
 export class Op { constructor(op) { this.op = op; } }
 export const EOF = Symbol('eof');
 export class Locked extends Error {}
+const MAX_LIST = 40e6;
+const MAX_UNPACKED = 300 << 20; // for the whole document, so a small file cannot unpack into gigabytes
 
 const WS = new Uint8Array(256), DELIM = new Uint8Array(256);
 for (const c of [0, 9, 10, 12, 13, 32]) WS[c] = 1;
@@ -166,11 +169,24 @@ export class Doc {
     this.objStm = new Map();
     this.trailer = null;
     this.rebuilt = false;
+    this.unpacked = 0;
     try {
       this.loadChain();
+      this.open(this.trailer);
       if (!isDict(this.resolve(this.root()?.get('Pages')))) throw new Error('no pages');
-    } catch { this.rebuild(); }
-    if (this.trailer.get('Encrypt')) throw new Locked('locked');
+    } catch (e) { if (e instanceof Locked || e instanceof TooBig) throw e; this.rebuild(); }
+  }
+
+  /** Get ready to read an encrypted file, if it opens without a password. */
+  open(trailer) {
+    const enc = trailer?.get('Encrypt');
+    if (!enc || this.decrypt) return;
+    const dict = this.dict(enc), id = this.resolve(this.array(trailer.get('ID'))?.[0])?.value;
+    if (!dict) throw new Locked('locked');
+    this.cache.clear(); this.objStm.clear();
+    this.decrypt = unlock(this, dict, id);
+    if (!this.decrypt) throw new Locked('locked');
+    this.cache.clear(); this.objStm.clear();
   }
 
   root() { const r = this.resolve(this.trailer?.get('Root')); return isDict(r) ? r : null; }
@@ -253,6 +269,7 @@ export class Doc {
       if (/\/Type\s*\/ObjStm/.test(head)) stms.push(num);
       if (/\/Type\s*\/XRef/.test(head)) { const o = this.tryRead(p + 1); if (o instanceof Stream && o.dict.has('Root')) trailer = o.dict; }
     }
+    this.open([trailer, this.trailer].find((t) => t?.get('Encrypt')) ?? this.lastTrailer());
     for (const num of stms) {
       const list = this.objStream(num);
       if (list) list.nums.forEach((n, idx) => { if (!this.xref.has(n)) this.xref.set(n, { stm: num, idx }); });
@@ -271,11 +288,16 @@ export class Doc {
     this.trailer = trailer;
   }
 
+  /** The trailer of a damaged file that says how the file is locked. */
+  lastTrailer() {
+    for (let i = lastIndexOf(this.b, 'trailer'); i >= 0; i = i ? lastIndexOf(this.b, 'trailer', i - 1) : -1) { const t = new Lexer(this.b, i + 7).obj(); if (isDict(t) && t.has('Encrypt')) return t; }
+    return null;
+  }
+
   tryRead(pos) { try { return this.readObj(pos); } catch { return null; } }
 
   readObj(pos, want) {
-    const lx = new Lexer(this.b, pos), num = lx.obj();
-    lx.obj();
+    const lx = new Lexer(this.b, pos), num = lx.obj(), gen = lx.obj();
     const kw = lx.obj();
     if (!(kw instanceof Op) || !kw.op.startsWith('obj') || (want !== undefined && num !== want)) throw new Error('bad object');
     if (kw.op.length > 3) lx.p -= kw.op.length - 3;
@@ -295,7 +317,9 @@ export class Doc {
       else if (this.b[e - 1] === 10) e -= this.b[e - 2] === 13 ? 2 : 1;
       else if (this.b[e - 1] === 13) e--;
     }
-    return new Stream(v, this.b.subarray(s, Math.max(s, e)));
+    let raw = this.b.subarray(s, Math.max(s, e));
+    if (this.decrypt && v.get('Type')?.name !== 'XRef') raw = this.decrypt(raw, num, typeof gen === 'number' ? gen : 0);
+    return new Stream(v, raw);
   }
 
   objStream(num) {
@@ -347,13 +371,15 @@ export class Doc {
     parms = Array.isArray(parms) ? parms : [parms];
     for (let i = 0; i < f.length; i++) {
       const name = this.resolve(f[i])?.name, p = this.dict(parms[i]);
-      if (name === 'FlateDecode' || name === 'Fl') data = predict(this, inflate(data, 0, 1 << 28), p);
+      if (name === 'FlateDecode' || name === 'Fl') data = predict(this, inflate(data, 0, MAX_UNPACKED - this.unpacked), p);
       else if (name === 'LZWDecode' || name === 'LZW') data = predict(this, lzw(data, this.num(p?.get('EarlyChange'), 1)), p);
       else if (name === 'ASCIIHexDecode' || name === 'AHx') { const lx = new Lexer(data, -1); lx.p = -1; data = fromLatin1(lx.hex().value); }
       else if (name === 'ASCII85Decode' || name === 'A85') data = a85(data);
       else if (name === 'RunLengthDecode' || name === 'RL') data = rl(data);
       else if (name === 'Crypt') continue;
       else return { data, codec: name };
+      this.unpacked += data.length;
+      if (this.unpacked > MAX_UNPACKED) throw new TooBig('This PDF unpacks to more than 300 MB');
     }
     return { data, codec: null };
   }
@@ -410,6 +436,7 @@ function lzw(src, early) {
   const reset = () => { dict = []; for (let i = 0; i < 256; i++) dict[i] = [i]; dict[256] = dict[257] = []; size = 9; prev = null; };
   reset();
   for (const byte of src) {
+    if (out.length > MAX_LIST) throw new TooBig('This PDF unpacks to too much data');
     buf = ((buf << 8) | byte) & 0xffffff; cnt += 8;
     if (cnt < size) continue;
     cnt -= size;
@@ -453,6 +480,7 @@ function a85(src) {
 function rl(src) {
   const out = [];
   for (let i = 0; i < src.length;) {
+    if (out.length > MAX_LIST) throw new TooBig('This PDF unpacks to too much data');
     const n = src[i++];
     if (n === 128) break;
     if (n < 128) { for (let k = 0; k <= n && i < src.length; k++) out.push(src[i++]); }
@@ -461,12 +489,3 @@ function rl(src) {
   return Uint8Array.from(out);
 }
 
-/** Text strings in PDF dictionaries: UTF-16 with a mark, UTF-8 with a mark, or roughly Latin-1. */
-export const pdfText = (x) => {
-  if (!(x instanceof PStr)) return x instanceof Name ? x.name : '';
-  const v = x.value;
-  if (v.startsWith('\xfe\xff')) return new TextDecoder('utf-16be').decode(fromLatin1(v.slice(2)));
-  if (v.startsWith('\xff\xfe')) return new TextDecoder('utf-16le').decode(fromLatin1(v.slice(2)));
-  if (v.startsWith('\xef\xbb\xbf')) return new TextDecoder().decode(fromLatin1(v.slice(3)));
-  return new TextDecoder('windows-1252').decode(fromLatin1(v));
-};

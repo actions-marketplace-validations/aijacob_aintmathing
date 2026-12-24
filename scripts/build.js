@@ -14,7 +14,7 @@ const font = (family, file, weight) => `@font-face{font-family:"${family}";src:u
 const css = text('web/style.css').replace('/*FONTS*/', font('Andika', 'web/fonts/andika-400.woff2', 400) + font('Andika', 'web/fonts/andika-700.woff2', 700) + font('Kalam', 'web/fonts/kalam-700.woff2', 700));
 const hash = (s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
 // The browser itself blocks every connection: connect-src is 'none', and only these exact scripts may run.
-const csp = `default-src 'none'; script-src ${hash(engine)} ${hash(app)}; worker-src blob:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'`;
+const csp = `default-src 'none'; script-src ${hash(engine)} ${hash(app)}; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'`;
 const fill = (html, tag, value) => html.replace(`<!--${tag}-->`, () => value);
 let html = text('web/index.html');
 html = fill(html, 'LOGO', text('assets/logo.svg').trim().replace('role="img" aria-label="aintmathing"', 'aria-hidden="true"'));

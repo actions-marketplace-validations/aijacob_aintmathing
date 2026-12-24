@@ -1,11 +1,11 @@
-<p align="center">
+<h1 align="center">
   <a href="https://aijacob.github.io/aintmathing/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
       <img src="assets/logo.svg" width="320" alt="aintmathing">
     </picture>
   </a>
-</p>
+</h1>
 
 <h3 align="center">Spellcheck for numbers. Drop in a file, get it back marked in red pen.</h3>
 
@@ -38,7 +38,7 @@ This is [Table 324](https://www2.census.gov/library/publications/2011/compendia/
 
 ## Try it
 
-**In your browser:** [aijacob.github.io/aintmathing](https://aijacob.github.io/aintmathing/). Four sample files are ready to click. Nothing is uploaded: the page is one HTML file whose own security policy blocks every network request. Save it and it works without internet.
+**In your browser:** [aijacob.github.io/aintmathing](https://aijacob.github.io/aintmathing/). Drop in one file or fifty, or click one of the four samples. Nothing is uploaded: the page is one HTML file whose own security policy blocks every network request. Save it and it works without internet.
 
 **In a terminal:**
 
@@ -153,15 +153,26 @@ A tool like this is useless if it cries wolf, so it was run over public document
 
 The six false ones in the last row come from three odd test files: a trading sheet, a list of field sizes and a Russian building estimate with totals inside totals.
 
-It does miss things. For 134 real tables that add up, a script changed one digit at a time. It noticed 69% of 706 such slips. Many of those tables hold rounded statistics, where a change in the last digit looks like rounding. You can repeat this with `scripts/measure.mjs`.
+It does miss things. Two scripts change one digit at a time and count what gets noticed:
 
-35 tests run on every push, on Linux, macOS and Windows, and a browser test clicks through the page.
+| Changed numbers in | Noticed | False alarms before the change |
+| --- | --- | --- |
+| 6,000 made-up invoices, in four number styles | 97% | 0 |
+| 134 real tables, mostly rounded statistics | 74% | 0, tables with a mark were left out |
+
+Most misses are changes in the last digit, which look the same as rounding. Repeat it with `scripts/invoices.mjs` and `scripts/measure.mjs`.
+
+46 tests run on every push, on Linux, macOS and Windows, and a browser test clicks through the page.
+
+## Safe with files from strangers
+
+A checker opens files that other people made, so it was attacked before release. More than 100,000 randomly damaged files did not crash it. Small files that unpack into gigabytes are refused within seconds. Control codes hidden in a document cannot reach your terminal, and neither text nor file names can slip commands into a build log. Found a way around that? See [SECURITY.md](SECURITY.md).
 
 ## What it cannot do
 
 - It compares your numbers with each other. It cannot tell whether your revenue really was 1.2 million.
 - "It adds up" means nothing was found in what could be compared. The report says how many numbers that was.
-- It cannot read scans, pictures, charts, locked PDFs, or old `.doc`, `.xls` and `.ppt` files. It says so instead of calling them correct.
+- It cannot read scans, pictures, charts, PDFs that need a password, or old `.doc`, `.xls` and `.ppt` files. It says so instead of calling them correct.
 - Sentences are only understood in English. Tables, number formats and dates work in many languages.
 - PDF has no real tables, only letters at positions. Unusual layouts can be read wrongly.
 - It never changes your file. It doesn't know which of two numbers is the right one, and often only you do.

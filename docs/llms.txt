@@ -1,0 +1,8 @@
+# aintmathing
+
+> A free, open source checker for the numbers in documents. It finds totals that don't add up, wrong percentages and dates on the wrong weekday in PDF, Word, Excel, PowerPoint, CSV, Markdown and text files. It uses arithmetic, not AI, and runs on the user's own device.
+
+- [Web app](https://aijacob.github.io/aintmathing/): drop in files and see the wrong numbers circled in red pen
+- [Source and documentation](https://github.com/aijacob/aintmathing): command line tool, GitHub Action, pre-commit hook and agent skill
+
+Made by Athul Iyju Jacob (https://athuliyjujacob.com). MIT licence.

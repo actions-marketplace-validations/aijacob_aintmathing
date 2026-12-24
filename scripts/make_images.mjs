@@ -50,5 +50,11 @@ const ready = (page, name) => page.waitForFunction((n) => document.getElementByI
   await page.waitForTimeout(2500);
   await page.screenshot({ path: join(root, 'docs/social.png') });
 }
+// 4. Icon for phone home screens
+{
+  const page = await browser.newPage({ viewport: { width: 180, height: 180 } });
+  await page.setContent(`<body style="margin:0">${readFileSync(join(root, 'assets/mark.svg'), 'utf8').replace('<svg ', '<svg width="180" height="180" style="display:block" ').replace('rx="14"', '')}`);
+  await page.screenshot({ path: join(root, 'docs/apple-touch-icon.png') });
+}
 await browser.close(); rmSync(tmp, { recursive: true });
 console.log('demo.gif', (readFileSync(join(root, 'assets/demo.gif')).length / 1e6).toFixed(1), 'MB');

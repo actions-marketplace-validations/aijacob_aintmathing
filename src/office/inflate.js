@@ -126,10 +126,3 @@ export function inflate(src, sizeHint, limit) {
   const zlib = (src[i] & 15) === 8 && ((src[i] << 8) | src[i + 1]) % 31 === 0;
   return inflateRaw(src.subarray(zlib || (src[i] & 15) === 8 ? i + 2 : i), sizeHint, limit);
 }
-
-const pipe = async (data, fmt) => {
-  const s = new Blob([data]).stream().pipeThrough(new CompressionStream(fmt));
-  return new Uint8Array(await new Response(s).arrayBuffer());
-};
-export const deflateRaw = (data) => pipe(data, 'deflate-raw');
-export const deflate = (data) => pipe(data, 'deflate');

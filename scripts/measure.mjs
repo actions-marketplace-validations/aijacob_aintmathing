@@ -6,7 +6,7 @@ import { check, EXTENSIONS } from '../src/index.js';
 import { checkTable } from '../src/tables.js';
 
 let seed = 7;
-const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const files = [], names = new Set();
 const walk = (d) => { for (const n of readdirSync(d)) { if (n === '.git' || n === 'node_modules') continue; const p = join(d, n), s = statSync(p, { throwIfNoEntry: false }); if (!s) continue; if (s.isDirectory()) walk(p); else if (EXTENSIONS.includes(extname(p).slice(1).toLowerCase()) && s.size < 2e7 && !names.has(n + s.size)) { names.add(n + s.size); files.push(p); } } };
 process.argv.slice(2).forEach(walk);

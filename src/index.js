@@ -8,7 +8,7 @@ import { readWord, readSlides } from './read/office.js';
 import { readSheets } from './read/sheet.js';
 import { readPdf, boxOf } from './read/pdf.js';
 import { styleOf, findNumbers, show, writeLike } from './numbers.js';
-import { checkTable, asText } from './tables.js';
+import { checkTable, asText, Slow } from './tables.js';
 import { checkText } from './sentences.js';
 import { checkDates, yearsIn } from './dates.js';
 import { checkLists, checkTotals } from './across.js';
@@ -58,9 +58,11 @@ export function check(input, opts = {}) {
   }
   const { blocks } = doc, all = blocks.map((b) => (b.kind === 'table' ? b.rows.map((r) => r.map((c) => c.text).join('  ')).join('\n') : b.text ?? '')).join('\n');
   const style = styleOf(all), years = yearsIn(all), found = [], ticks = [], stats = { tables: 0, numbers: 0, sentences: 0, proven: 0 }, grids = new Map();
-  blocks.forEach((b, i) => {
+  const until = Date.now() + (opts.time ?? 30000), notes = [...(doc.notes ?? [])];
+  let skipped = 0, broke = 0;
+  const each = (b, i) => {
     if (b.kind === 'table') {
-      const { found: f, grid, ok } = checkTable(b, style), sure = new Set();
+      const { found: f, grid, ok } = checkTable(b, style, until), sure = new Set();
       for (const o of ok) { if (!sure.has(`t${o.c}`)) ticks.push({ block: i, row: o.c[0], col: o.c[1] }); sure.add(`t${o.c}`); for (const c of [o.c, ...o.uses]) sure.add(String(c)); }
       for (const x of f) if (x.level !== 'note') for (const c of [[x.r, x.c], ...x.uses]) sure.add(String(c));
       stats.proven += [...sure].filter((k) => k[0] !== 't').length;
@@ -80,16 +82,24 @@ export function check(input, opts = {}) {
       for (const o of ok) ticks.push({ block: i, start: o.s, end: o.e });
       stats.proven += ok.length + found.filter((x) => x.b === i).length;
     }
-  });
+  };
+  // One strange table must not take the rest of the document down with it.
+  blocks.forEach((b, i) => { try { if (Date.now() > until) throw new Slow(); each(b, i); } catch (e) { if (opts.debug && !(e instanceof Slow)) throw e; if (e instanceof Slow) skipped++; else broke++; } });
+  if (skipped) notes.push(`${skipped} part${skipped > 1 ? 's were' : ' was'} skipped because checking took too long`);
+  if (broke) notes.push(`${broke} part${broke > 1 ? 's' : ''} could not be checked`);
   for (const x of checkLists(blocks)) found.push(x);
   for (const x of checkTotals(blocks, grids, style, found)) found.push(x);
   const ignore = new Set(opts.ignore ?? []);
-  const findings = found.filter((f) => !ignore.has(f.id)).map((f) => ({ ...explain(f, blocks), where: place(f, blocks) }));
+  const findings = found.filter((f) => !ignore.has(f.id)).map((f) => { const x = { ...explain(f, blocks), where: place(f, blocks) }; for (const k of ['title', 'says', 'want', 'math', 'hint', 'where']) x[k] = calm(x[k]); return x; });
   findings.sort((a, b) => RANK[a.level] - RANK[b.level] || a.at.block - b.at.block || (a.at.row ?? 0) - (b.at.row ?? 0) || (a.at.start ?? 0) - (b.at.start ?? 0));
+  notes.forEach((n, i) => { notes[i] = calm(n); });
   if (doc.sheets?.length) for (const f of findings) f.box = pdfBox(f, blocks);
   const status = findings.some((f) => f.level === 'wrong') ? 'wrong' : findings.some((f) => f.level === 'check') ? 'check' : 'adds-up';
-  return { status, type, findings, notes: doc.notes ?? [], stats, ticks, blocks, ...(doc.sheets?.length ? { sheets: doc.sheets } : {}) };
+  return { status, type, findings, notes, stats, ticks, blocks, ...(doc.sheets?.length ? { sheets: doc.sheets } : {}) };
 }
+
+/** Documents can hold control codes that would move the cursor, rename a window or fake a build command. None of them leave here. */
+const calm = (x) => (typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ').trim() : x);
 
 function place(f, blocks) {
   const b = blocks[f.b], out = [];

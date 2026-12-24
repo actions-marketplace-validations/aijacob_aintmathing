@@ -7,7 +7,7 @@
   "exports": { ".": "./src/index.js" },
   "files": ["src", "bin", "skills", "README.md", "LICENSE"],
   "scripts": {
-    "test": "node --test test/numbers.test.js test/tables.test.js test/text.test.js test/files.test.js test/cli.test.js",
+    "test": "node --test test/numbers.test.js test/tables.test.js test/text.test.js test/files.test.js test/cli.test.js test/safety.test.js",
     "build": "node scripts/build.js"
   },
   "engines": { "node": ">=20.12" },

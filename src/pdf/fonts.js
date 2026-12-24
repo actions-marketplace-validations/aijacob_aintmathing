@@ -18,7 +18,7 @@ const NAMED = {
   exclamdown: '\u00a1', questiondown: '\u00bf', periodcentered: '\u00b7', ordfeminine: '\u00aa', ordmasculine: '\u00ba', onehalf: '\u00bd', onequarter: '\u00bc', threequarters: '\u00be',
   eth: '\u00f0', Eth: '\u00d0', thorn: '\u00fe', Thorn: '\u00de', nbspace: ' ', nonbreakingspace: ' ', sfthyphen: '-', softhyphen: '-', fraction: '\u2044', florin: '\u0192',
 };
-export const glyphChar = (n) => {
+const glyphChar = (n) => {
   if (n.length === 1) return n;
   if (NAMED[n] !== undefined) return NAMED[n];
   let m = /^uni([0-9A-F]{4})/.exec(n) ?? /^u([0-9A-F]{4,6})$/.exec(n);
@@ -146,8 +146,3 @@ export class Font {
     return out;
   }
 }
-export const toHexString = (codes) => new PStr(latin1(fromLatin1(codes.map((g) => {
-  let s = '';
-  for (let k = g.len - 1; k >= 0; k--) s += String.fromCharCode((g.code / 256 ** k) & 255);
-  return s;
-}).join(''))), true);

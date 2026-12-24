@@ -3,8 +3,8 @@ import { western } from './numbers.js';
 
 const LANGS = ['en', 'de', 'fr', 'es', 'pt', 'it', 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'sk', 'hr', 'sl', 'bg', 'hu', 'ro', 'tr', 'id', 'fil', 'el', 'ru', 'uk', 'ar', 'he', 'hi', 'bn', 'ta', 'te', 'ml'];
 const DAY = 864e5;
-export const utc = (y, m, d) => { const t = new Date(Date.UTC(2000, m, d)); t.setUTCFullYear(y, m, d); return t; };
-export const daysIn = (y, m) => utc(y, m + 1, 0).getUTCDate();
+const utc = (y, m, d) => { const t = new Date(Date.UTC(2000, m, d)); t.setUTCFullYear(y, m, d); return t; };
+const daysIn = (y, m) => utc(y, m + 1, 0).getUTCDate();
 
 let book;
 function names() {

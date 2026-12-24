@@ -1,6 +1,6 @@
 ---
 name: aintmathing
-description: Check that the numbers in a document agree with each other. Use after writing or editing any report, quote, invoice, proposal, budget, slide deck or README that has totals, percentages, growth figures or dates, before handing it over; and when the user asks to proofread numbers, check the maths, verify totals, or find out why something does not add up. Reads PDF, Word, Excel, PowerPoint, CSV, Markdown and text.
+description: Check that totals, percentages, growth figures and dates in a document agree. Use after writing or editing any report, quote, budget or deck with numbers, or when asked to check the maths.
 ---
 
 # aintmathing
@@ -33,4 +33,4 @@ Each finding has `title`, `math` (the working), `hint` (the likely cause) and `w
 
 ## Limits
 
-It does not know whether a figure is true. It cannot read scans, charts, pictures, locked PDFs or old .doc, .xls and .ppt files. Sentences are only understood in English.
+It does not know whether a figure is true. It cannot read scans, charts, pictures, PDFs that need a password or old .doc, .xls and .ppt files. Sentences are only understood in English.

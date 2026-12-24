@@ -1,4 +1,7 @@
-"""Builds the sample files. Harbour Cafe is made up. Needs openpyxl, python-docx, python-pptx and reportlab."""
+"""Builds the sample files. Harbour Cafe is made up. Needs openpyxl, python-docx, reportlab and LibreOffice."""
+import subprocess
+import tempfile
+from datetime import datetime
 from pathlib import Path
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
@@ -52,12 +55,15 @@ for row in ws.iter_rows(min_row=4, max_row=10, min_col=2, max_col=6):
     for cell in row: cell.number_format = "#,##0"
 ws["E7"].alignment = Alignment(horizontal="right")
 ws.column_dimensions["A"].width = 22
-wb.save(out / "budget-2027.xlsx")
+wb.properties.creator = "Old Port"; wb.properties.title = "Harbour Cafe budget"
+with tempfile.TemporaryDirectory() as tmp:  # LibreOffice works the formulas out, as Excel would
+    wb.save(Path(tmp) / "budget-2027.xlsx")
+    subprocess.run(["soffice", "--headless", "--convert-to", "xlsx", "--outdir", str(out), str(Path(tmp) / "budget-2027.xlsx")], check=True, capture_output=True)
 
 # 3. A report, the way chatbots like to write them.
 d = docx.Document()
 st = d.styles["Normal"]; st.font.name = "Calibri"; st.font.size = Pt(11)
-d.core_properties.author = "Old Port"
+d.core_properties.author = "Old Port"; d.core_properties.comments = ""; d.core_properties.title = "Harbour Cafe, third quarter"; d.core_properties.created = d.core_properties.modified = datetime(2026, 10, 5)
 h = d.add_heading("Harbour Cafe: third quarter", 0)
 d.add_paragraph("Review meeting: Tuesday, 14 October 2026")
 d.add_heading("What happened", 1)
