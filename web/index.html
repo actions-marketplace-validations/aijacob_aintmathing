@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--CSP-->
+<title>aintmathing: spellcheck for numbers</title>
+<meta name="description" content="Free number checker for quotes, invoices, reports and spreadsheets. Finds totals that don't add up, wrong percentages and dates on the wrong weekday in PDF, Word, Excel and PowerPoint files. Nothing is uploaded.">
+<meta property="og:title" content="aintmathing: spellcheck for numbers">
+<meta property="og:description" content="Drop in a quote, a report or a spreadsheet and get it back marked in red pen. No AI, no upload.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aijacob.github.io/aintmathing/">
+<meta property="og:image" content="https://aijacob.github.io/aintmathing/social.png">
+<meta property="og:image:width" content="2560">
+<meta property="og:image:height" content="1280">
+<meta property="og:image:alt" content="A quote with a wrong amount circled in red pen and the right one written above it.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://aijacob.github.io/aintmathing/social.png">
+<meta name="author" content="Athul Iyju Jacob">
+<link rel="canonical" href="https://aijacob.github.io/aintmathing/">
+<link rel="icon" href="<!--ICON-->">
+<!--STYLE-->
+</head>
+<body>
+<header>
+  <a class="logo" href="#top" aria-label="aintmathing, start again"><!--LOGO--></a>
+  <nav><a href="#checks">What it checks</a><a href="#terminal">Command line</a><a href="https://github.com/aijacob/aintmathing">GitHub</a></nav>
+</header>
+<main id="top">
+  <section class="desk" id="desk">
+    <div class="ask">
+      <h1>Spellcheck for numbers</h1>
+      <p class="lead">Drop in a quote, a report or a spreadsheet. You get it back marked in red pen: totals that don't add up, wrong percentages, dates on the wrong weekday.</p>
+      <label class="drop" id="drop">
+        <input type="file" id="file" multiple accept=".pdf,.docx,.docm,.xlsx,.xlsm,.pptx,.pptm,.csv,.tsv,.md,.txt">
+        <span class="drop-main">Choose a file</span>
+        <span class="drop-sub">or drop it here. PDF, Word, Excel, PowerPoint, CSV or text</span>
+      </label>
+      <button class="text-button" id="paste-open" type="button" aria-expanded="false" aria-controls="paste">Paste text instead</button>
+      <form id="paste" hidden>
+        <label for="paste-text">Text, or cells copied from a spreadsheet</label>
+        <textarea id="paste-text" rows="6" spellcheck="false"></textarea>
+        <button class="button" type="submit">Check it</button>
+      </form>
+      <p class="quiet">Your file stays on your device. This page is not allowed to connect to anything.</p>
+      <div class="samples" id="samples" role="group" aria-label="Sample files"><span>Try one:</span></div>
+    </div>
+    <div class="result" id="result" aria-live="polite">
+      <div class="result-head"><h2 id="verdict" tabindex="-1"></h2><p id="summary"></p><div class="actions" id="actions" hidden><button class="text-button" id="copy" type="button">Copy the list</button><button class="text-button" id="print" type="button">Print or save as PDF</button></div></div>
+      <div class="marked">
+        <div class="paper-wrap"><div id="paper"></div></div>
+        <ol class="findings" id="findings"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="real">
+    <h2>It found two mistakes in a US government table</h2>
+    <p>Table 324 of the <a href="https://www2.census.gov/library/publications/2011/compendia/statab/131ed/tables/12s0324.pdf">Statistical Abstract of the United States</a> lists arrests by sex and age. It says 109.2 thousand people under 18 were arrested for driving under the influence. The boys and girls next to it are 8.2 and 2.7, so it should say 10.9. Further up, 608.2 should be 520.5.</p>
+    <p>The table came out in 2011 and the typos are still in the official file. Nobody told the tool what the columns mean. It noticed that the other rows follow a rule and these two don't.</p>
+    <button class="text-button" type="button" id="see-real">See it marked</button>
+  </section>
+
+  <section class="checks" id="checks">
+    <h2>What it checks</h2>
+    <dl>
+      <div><dt>Totals</dt><dd>Rows, columns, subtotals, discounts and tax. If a row was left out, counted twice or typed with two digits swapped, it says which.</dd></div>
+      <div><dt>Lines</dt><dd>Quantity times price, and any other rule most rows of a table follow, in any language.</dd></div>
+      <div><dt>Percentages</dt><dd>Shares, growth, "156 of 240 (62%)", and percent mixed up with percentage points.</dd></div>
+      <div><dt>Dates</dt><dd>"Friday, 26 December 2026" is a Saturday. Reads weekdays in over 30 languages, plus dates that don't exist and stays with the wrong number of nights.</dd></div>
+      <div><dt>Spreadsheets</dt><dd>A SUM that stops one row early, and numbers stored as text that SUM skips without telling you.</dd></div>
+      <div><dt>Contradictions</dt><dd>"Four reasons" followed by three, or a total in the text that differs from the table.</dd></div>
+    </dl>
+    <p class="quiet">Rounding is not a mistake: three times 33.3% may add up to 100%. It can't tell whether a number is true, only whether your numbers agree with each other. It can't read scans.</p>
+  </section>
+
+  <section class="terminal" id="terminal">
+    <h2>For people with a terminal</h2>
+    <p>The same checks run on whole folders, in GitHub Actions, before each commit and inside coding agents. Needs Node 20.</p>
+    <pre><code>npx aintmathing proposal.docx</code></pre>
+    <p><a href="https://github.com/aijacob/aintmathing">Setup on GitHub</a></p>
+  </section>
+</main>
+<footer><p>Made by <a href="https://athuliyjujacob.com">Athul Iyju Jacob</a>. Free and open source under the MIT licence.</p></footer>
+<!--SCRIPTS-->
+</body>
+</html>

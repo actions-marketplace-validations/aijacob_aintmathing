@@ -1,0 +1,29 @@
+name: aintmathing number check
+description: Catch totals that do not add up, wrong percentages and wrong weekdays in docs, reports and spreadsheets.
+author: Athul Iyju Jacob
+branding:
+  icon: check-circle
+  color: red
+inputs:
+  path:
+    description: Files or folders to check, separated by spaces
+    default: .
+  fail-on:
+    description: "Fail at this level: wrong, check, note or never"
+    default: wrong
+  ignore:
+    description: Checks to skip, separated by commas
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        AINT_PATH: ${{ inputs.path }}
+        AINT_FAIL: ${{ inputs.fail-on }}
+        AINT_IGNORE: ${{ inputs.ignore }}
+      run: |
+        args=(--fail-on "$AINT_FAIL")
+        if [ -n "$AINT_IGNORE" ]; then args+=(--ignore "$AINT_IGNORE"); fi
+        read -r -a paths <<< "$AINT_PATH"
+        node "$GITHUB_ACTION_PATH/bin/aintmathing.js" "${paths[@]}" "${args[@]}"

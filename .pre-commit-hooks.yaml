@@ -1,0 +1,6 @@
+- id: aintmathing
+  name: aintmathing
+  description: Block documents whose numbers do not add up
+  entry: aintmathing
+  language: node
+  files: \.(pdf|docx|docm|xlsx|xlsm|pptx|pptm|csv|tsv|md|markdown|txt)$

@@ -1,0 +1,21 @@
+{
+  "name": "aintmathing",
+  "version": "1.0.0",
+  "description": "Spellcheck for numbers. Finds totals that don't add up, wrong percentages and dates on the wrong weekday in PDF, Word, Excel, PowerPoint and Markdown files. No AI, no upload.",
+  "type": "module",
+  "bin": { "aintmathing": "bin/aintmathing.js" },
+  "exports": { ".": "./src/index.js" },
+  "files": ["src", "bin", "skills", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test test/numbers.test.js test/tables.test.js test/text.test.js test/files.test.js test/cli.test.js",
+    "build": "node scripts/build.js"
+  },
+  "engines": { "node": ">=20.12" },
+  "keywords": ["proofreading", "numbers", "arithmetic", "fact-check", "invoice", "quote", "proposal", "report", "spreadsheet", "pdf", "docx", "xlsx", "pptx", "markdown", "linter", "percentages", "totals", "ai-generated", "llm", "cli", "github-action", "pre-commit", "agent-skill", "offline"],
+  "author": "Athul Iyju Jacob <aijacob@oldport.ae> (https://athuliyjujacob.com)",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/aijacob/aintmathing.git" },
+  "bugs": "https://github.com/aijacob/aintmathing/issues",
+  "homepage": "https://aijacob.github.io/aintmathing/",
+  "devDependencies": { "esbuild": "^0.25.0" }
+}
