@@ -38,17 +38,46 @@ const ready = (page, name) => page.waitForFunction((n) => document.getElementByI
   await svg.screenshot({ path: join(root, 'assets/arrests.png') });
   await page.close();
 }
-// 3. Link preview
+// 3. Link preview and the picture of the checks. The numbers on the quote are the ones in samples/quote-harbour-cafe.pdf.
 {
+  const font = (family, file, weight) => `@font-face{font-family:${family};font-weight:${weight};src:url(data:font/woff2;base64,${readFileSync(join(root, 'web/fonts', file)).toString('base64')})}`;
+  const css = `${font('Andika', 'andika-400.woff2', 400)}${font('Andika', 'andika-700.woff2', 700)}${font('Kalam', 'kalam-700.woff2', 700)}
+    *{box-sizing:border-box;margin:0}body{width:1280px;font:400 24px/1.4 Andika;color:#1b2742;background:#f3f6fa linear-gradient(#dfe7f1 1px,transparent 1px);background-image:linear-gradient(#dfe7f1 1px,transparent 1px),linear-gradient(90deg,#dfe7f1 1px,transparent 1px);background-size:32px 32px;position:relative;overflow:hidden}
+    .sheet{background:#fff;border-radius:6px;box-shadow:0 2px 4px rgb(27 39 66/.08),0 14px 32px rgb(27 39 66/.10)}
+    .pen{font-family:Kalam;font-weight:700;color:#d5212e;white-space:nowrap}
+    .bad{position:relative;white-space:nowrap}.date .bad{margin:0 10px}.said .bad{margin:0 16px}.bad svg{position:absolute;left:-13px;top:-5px;width:calc(100% + 26px);height:calc(100% + 10px);overflow:visible}
+    .bad svg path{fill:none;stroke:#d5212e;stroke-width:3.5;stroke-linecap:round;vector-effect:non-scaling-stroke}`;
+  const bad = (t) => `<span class="bad">${t}<svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M22 5C4 9 0 18 2 25C6 38 38 40 62 38C88 35 100 27 98 17C95 4 62 1 38 2C26 2.500 16 5 11 9"/></svg></span>`;
+  const tick = '<svg class="tick" width="24" height="24" viewBox="0 0 24 24"><path d="M4 13l5 6L20 5" fill="none" stroke="#2f8f5b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const row = (name, sum, amount, pen, cls = '') => `<tr class="${cls}"><td>${name}</td><td class="n soft">${sum}</td><td class="n">${pen ? bad(amount) : amount}</td><td class="m">${pen ? `<span class="pen">${pen}</span>` : cls === 'plain' ? '' : tick}</td></tr>`;
+  const card = `<style>${css}
+    body{height:640px}.logo{position:absolute;left:64px;top:56px}.logo svg{height:60px;width:auto;display:block}.logo .ink{fill:#1b2742}
+    h1{position:absolute;left:64px;top:164px;font-size:80px;line-height:1.06;letter-spacing:-.025em}
+    p{position:absolute;left:64px;top:362px;width:450px;font-size:27px;line-height:1.4;color:#36435d}
+    .verdict{position:absolute;left:64px;top:518px;font-size:44px;line-height:1}
+    .sheet{position:absolute;left:578px;top:52px;width:650px;height:546px;padding:30px 24px 0 36px;transform:rotate(-1.6deg)}
+    h2{font-size:32px;line-height:1.2}.date{margin:8px 0 14px;font-size:22px;color:#36435d}.date .pen{font-size:29px;line-height:1;margin-left:20px}
+    table{border-collapse:collapse;width:100%}td{height:47px;padding:0;font-size:24px}.n{text-align:right;font-variant-numeric:tabular-nums}.soft{color:#4a5872;font-size:21px}.m{width:128px;padding-left:22px}.m .pen{font-size:32px;line-height:1}
+    .tick{display:block}.plain td{border-top:2px solid #cbd5e2}.last td{font-weight:700;font-size:27px}
+  </style><div class="logo">${readFileSync(join(root, 'assets/logo.svg'), 'utf8')}</div>
+  <h1>Spellcheck<br>for numbers</h1><p>Finds totals that don't add up in PDF, Word, Excel and PowerPoint</p><div class="verdict pen">The math ain't mathing</div>
+  <div class="sheet"><h2>Quote</h2><div class="date">Valid until ${bad('Friday,')} 30 January 2027<span class="pen">Saturday</span></div>
+  <table>${row('Brand refresh', '24 × 350', '8,400')}${row('Website design', '36 × 350', '12,600')}${row('Website build', '48 × 300', '14,400')}${row('Menu photography', '12 × 400', '4,800')}${row('Launch campaign', '15 × 480', '7,400', '7,200')}${row('Subtotal', '', '47,400', '', 'plain')}${row('VAT', '5%', '2,730', '2,370')}${row('Total', 'AED', '50,130', '', 'last')}</table></div>`;
   const page = await browser.newPage({ viewport: { width: 1280, height: 640 }, deviceScaleFactor: 2 });
-  await page.goto(url); await ready(page, 'quote');
-  await page.addStyleTag({ content: `header nav,.lead,.drop,.ask .text-button,.ask .quiet,.samples,.findings,.actions,#summary,#paste,.real,.checks,.terminal,footer{display:none!important}
-    header{position:absolute;left:64px;top:40px;padding:0!important}.logo svg{height:52px!important}main{padding:0!important;max-width:none!important}.desk{display:block!important;padding:0!important}
-    .ask{position:absolute;left:64px;top:196px;width:470px}h1{font-size:76px!important}.result{position:absolute;left:560px;top:0;width:820px}.result-head{position:absolute;left:-494px;top:412px;width:480px}#verdict{font-size:38px!important}
-    .marked{display:block!important}.paper-wrap{transform:rotate(-2deg);transform-origin:0 0;position:absolute;left:40px;top:64px;width:1080px}` });
-  await page.locator('#paper svg').first().evaluate((s) => { const v = s.getAttribute('viewBox').split(' ').map(Number); s.setAttribute('viewBox', `${v[0] + 250} ${v[1] + 96} ${v[2] - 250} ${v[3] - 172}`); s.parentElement.style.width = '700px'; });
-  await page.waitForTimeout(2500);
+  await page.setContent(card); await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: join(root, 'docs/social.png') });
+  const tile = (title, body) => `<div class="sheet tile"><h3>${title}</h3><div class="body${title === 'Totals' ? '' : ' said'}">${body}</div></div>`;
+  await page.setContent(`<style>${css}body{padding:32px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+    .tile{padding:24px 28px 26px;height:256px}.said .pen{display:block;margin-top:10px}h3{font-size:21px;color:#4a5872;font-weight:400}.body{margin-top:18px;font-size:26px;line-height:1.55}.body .pen{font-size:32px;line-height:1.2}.sum{display:grid;grid-template-columns:auto 1fr;column-gap:32px;justify-content:start;font-variant-numeric:tabular-nums}.sum b{border-top:2px solid #1b2742;font-weight:400}.sum .r{text-align:right}.sum .pen{align-self:end}code{font:400 25px/1.55 Andika}</style>
+    ${tile('Totals', `<div class="sum"><span class="r">1,200</span><i></i><span class="r">3,400</span><i></i><span class="r">800</span><i></i></div><div style="border-top:2px solid #1b2742;width:70px"></div><div>${bad('4,600')}<span class="pen" style="margin-left:36px">5,400</span></div>`)}
+    ${tile('Percentages', `156 of 240 people<br>said yes, or${bad('62%')}<span class="pen">65%</span>`)}
+    ${tile('Growth', `Sales grew${bad('12%')}<br>from 1,350 to 1,480<span class="pen">9.6%</span>`)}
+    ${tile('Dates', `Due on${bad('Friday,')}<br>26 December 2026<span class="pen">Saturday</span>`)}
+    ${tile('Excel formulas', `The costs are in B2 to B9<br><span style="margin-left:-10px"></span>${bad('=SUM(B2:B8)')}<span class="pen">B9 is left out</span>`)}
+    ${tile('Contradictions', `Page 1 says${bad('52,000')}<br>The table says 50,130<span class="pen">Which one?</span>`)}`);
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('body').screenshot({ path: join(root, 'assets/checks.png') });
+  await page.close();
 }
 // 4. Icon for phone home screens
 {

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--CSP-->
-<title>aintmathing: spellcheck for numbers</title>
-<meta name="description" content="Free checker for the numbers in quotes, reports and spreadsheets. Finds totals that don't add up and wrong percentages. Nothing is uploaded.">
+<title>Check if your numbers add up in PDF, Word, Excel | aintmathing</title>
+<meta name="description" content="Free tool that checks if the totals, percentages and dates in a PDF, Word, Excel or PowerPoint file are right. No AI, no sign-up, nothing is uploaded.">
 <meta property="og:title" content="aintmathing: spellcheck for numbers">
 <meta property="og:description" content="Drop in a quote, a report or a spreadsheet and get it back marked in red pen. No AI, no upload.">
 <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://aijacob.github.io/aintmathing/social.png">
 <meta property="og:image:width" content="2560">
 <meta property="og:image:height" content="1280">
-<meta property="og:image:alt" content="A quote with a wrong amount circled in red pen and the right one written above it.">
+<meta property="og:image:alt" content="Spellcheck for numbers. A quote with three mistakes circled in red pen and the right values written next to them.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://aijacob.github.io/aintmathing/social.png">
 <meta name="author" content="Athul Iyju Jacob">
@@ -25,13 +25,14 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="<!--ICON-->">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"aintmathing","url":"https://aijacob.github.io/aintmathing/","description":"Free checker for the numbers in documents. Finds totals that don't add up, wrong percentages and dates on the wrong weekday in PDF, Word, Excel and PowerPoint files.","applicationCategory":"BusinessApplication","operatingSystem":"Any","isAccessibleForFree":true,"license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Athul Iyju Jacob","url":"https://athuliyjujacob.com","sameAs":["https://github.com/aijacob"]}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"aintmathing","url":"https://aijacob.github.io/aintmathing/","description":"Free checker for the numbers in documents. Finds totals that don't add up, wrong percentages and dates on the wrong weekday in PDF, Word, Excel and PowerPoint files.","applicationCategory":"BusinessApplication","operatingSystem":"Any","isAccessibleForFree":true,"license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Athul Iyju Jacob","url":"https://athuliyjujacob.com","sameAs":["https://github.com/aijacob"]},"sameAs":["https://github.com/aijacob/aintmathing"],"featureList":["Check totals and subtotals","Check quantity times price","Check percentages and growth","Check weekdays and dates","Find SUM formulas that miss a row"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I check if the totals in a PDF add up?","acceptedAnswer":{"@type":"Answer","text":"Choose the PDF on this page. aintmathing reads its tables, adds up every row and column, and circles any total that is wrong with the right number next to it. It works for Word, Excel, PowerPoint and CSV files too."}},{"@type":"Question","name":"How do I check an invoice or quote for calculation errors?","acceptedAnswer":{"@type":"Answer","text":"Drop it in. It checks quantity times price on each line, then the subtotal, discount, VAT or other tax, and the total. If only one line is wrong and the total is right, it says so."}},{"@type":"Question","name":"Can it find mistakes in Excel formulas?","acceptedAnswer":{"@type":"Answer","text":"It finds two common ones: a SUM that stops one row early, and numbers stored as text that SUM skips. It also compares every total with the cells above and beside it."}},{"@type":"Question","name":"How do I check the numbers in a report written by AI?","acceptedAnswer":{"@type":"Answer","text":"Paste the text or drop in the file. Chatbots can get sums, percentages and weekdays wrong. aintmathing recalculates them with plain arithmetic, so the same file always gets the same answer."}},{"@type":"Question","name":"Are my files uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. The check runs inside this page on your device, and the page is blocked from making any connection. You can save it and use it without internet."}},{"@type":"Question","name":"What does it cost?","acceptedAnswer":{"@type":"Answer","text":"Nothing. It is free and open source under the MIT licence, with no account."}}]}</script>
 <!--STYLE-->
 </head>
 <body>
 <header>
   <a class="logo" href="#top" aria-label="aintmathing, start again"><!--LOGO--></a>
-  <nav><a href="#checks">What it checks</a><a href="#terminal">Command line</a><a href="https://github.com/aijacob/aintmathing">GitHub</a></nav>
+  <nav><a href="#checks">What it checks</a><a href="#questions">Questions</a><a href="#terminal">Command line</a><a href="https://github.com/aijacob/aintmathing">GitHub</a></nav>
 </header>
 <main id="top">
   <section class="desk" id="desk">
@@ -82,6 +83,18 @@
     <p class="quiet">Rounding is not a mistake: three times 33.3% may add up to 100%. It can't tell whether a number is true, only whether your numbers agree with each other. It can't read scans.</p>
   </section>
 
+  <section class="checks questions" id="questions">
+    <h2>Questions</h2>
+    <dl>
+      <div><dt>How do I check if the totals in a PDF add up?</dt><dd>Choose the PDF on this page. aintmathing reads its tables, adds up every row and column, and circles any total that is wrong with the right number next to it. It works for Word, Excel, PowerPoint and CSV files too.</dd></div>
+      <div><dt>How do I check an invoice or quote for calculation errors?</dt><dd>Drop it in. It checks quantity times price on each line, then the subtotal, discount, VAT or other tax, and the total. If only one line is wrong and the total is right, it says so.</dd></div>
+      <div><dt>Can it find mistakes in Excel formulas?</dt><dd>It finds two common ones: a SUM that stops one row early, and numbers stored as text that SUM skips. It also compares every total with the cells above and beside it.</dd></div>
+      <div><dt>How do I check the numbers in a report written by AI?</dt><dd>Paste the text or drop in the file. Chatbots can get sums, percentages and weekdays wrong. aintmathing recalculates them with plain arithmetic, so the same file always gets the same answer.</dd></div>
+      <div><dt>Are my files uploaded?</dt><dd>No. The check runs inside this page on your device, and the page is blocked from making any connection. You can save it and use it without internet.</dd></div>
+      <div><dt>What does it cost?</dt><dd>Nothing. It is free and open source under the MIT licence, with no account.</dd></div>
+    </dl>
+  </section>
+
   <section class="terminal" id="privacy">
     <h2>Privacy</h2>
     <p>Your files are read by the page itself, on your device. Nothing is uploaded, stored or counted: there are no cookies, no analytics and no server that could keep a copy. The page also carries a rule that makes your browser refuse any connection it might try.</p>
@@ -90,7 +103,7 @@
   <section class="terminal" id="terminal">
     <h2>For people with a terminal</h2>
     <p>The same checks run on whole folders, in GitHub Actions, before each commit and inside coding agents. Needs Node 20.</p>
-    <pre><code>npx aintmathing proposal.docx</code></pre>
+    <pre><code>npx github:aijacob/aintmathing proposal.docx</code></pre>
     <p><a href="https://github.com/aijacob/aintmathing">Setup on GitHub</a></p>
   </section>
 </main>

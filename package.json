@@ -11,7 +11,7 @@
     "build": "node scripts/build.js"
   },
   "engines": { "node": ">=20.12" },
-  "keywords": ["proofreading", "numbers", "arithmetic", "fact-check", "invoice", "quote", "proposal", "report", "spreadsheet", "pdf", "docx", "xlsx", "pptx", "markdown", "linter", "percentages", "totals", "ai-generated", "llm", "cli", "github-action", "pre-commit", "agent-skill", "offline"],
+  "keywords": ["proofreading", "proofread", "numbers", "number-checker", "calculation-errors", "invoice-checker", "arithmetic", "fact-check", "invoice", "quote", "proposal", "report", "spreadsheet", "excel", "word", "powerpoint", "pdf", "docx", "xlsx", "pptx", "markdown", "linter", "percentages", "totals", "ai-generated", "llm", "cli", "github-action", "pre-commit", "agent-skill", "offline"],
   "author": "Athul Iyju Jacob <aijacob@oldport.ae> (https://athuliyjujacob.com)",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/aijacob/aintmathing.git" },

@@ -2,7 +2,22 @@
 
 > A free, open source checker for the numbers in documents. It finds totals that don't add up, wrong percentages and dates on the wrong weekday in PDF, Word, Excel, PowerPoint, CSV, Markdown and text files. It uses arithmetic, not AI, and runs on the user's own device.
 
+## Links
+
 - [Web app](https://aijacob.github.io/aintmathing/): drop in files and see the wrong numbers circled in red pen
 - [Source and documentation](https://github.com/aijacob/aintmathing): command line tool, GitHub Action, pre-commit hook and agent skill
+
+## Questions it answers
+
+- How do I check if the totals in a PDF add up? Choose the PDF on the web page. aintmathing reads its tables, adds up every row and column, and circles any total that is wrong with the right number next to it. It works for Word, Excel, PowerPoint and CSV files too.
+- How do I check an invoice or quote for calculation errors? Drop it in. It checks quantity times price on each line, then the subtotal, discount, VAT or other tax, and the total. If only one line is wrong and the total is right, it says so.
+- Can it find mistakes in Excel formulas? It finds two common ones: a SUM that stops one row early, and numbers stored as text that SUM skips. It also compares every total with the cells above and beside it.
+- How do I check the numbers in a report written by AI? Paste the text or drop in the file. Chatbots can get sums, percentages and weekdays wrong. aintmathing recalculates them with plain arithmetic, so the same file always gets the same answer.
+- Are my files uploaded? No. The check runs inside the web page on your device, and the page is blocked from making any connection. You can save it and use it without internet.
+- What does it cost? Nothing. It is free and open source under the MIT licence, with no account.
+
+## Limits
+
+It compares a document's numbers with each other. It cannot tell whether a number is true, and it cannot read scans.
 
 Made by Athul Iyju Jacob (https://athuliyjujacob.com). MIT licence.

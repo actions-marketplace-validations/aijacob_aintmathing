@@ -1,34 +1,40 @@
-<h1 align="center">
+<p align="center">
   <a href="https://aijacob.github.io/aintmathing/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
       <img src="assets/logo.svg" width="320" alt="aintmathing">
     </picture>
   </a>
-</h1>
+</p>
 
-<h3 align="center">Spellcheck for numbers. Drop in a file, get it back marked in red pen.</h3>
+<h1 align="center">Spellcheck for numbers</h1>
+
+<p align="center"><b>Check if the totals, percentages and dates in a PDF, Word or Excel file are right.</b></p>
+
+<p align="center">
+  <a href="https://aijacob.github.io/aintmathing/"><img src="https://img.shields.io/badge/check_a_file_now-d5212e?style=for-the-badge" alt="Check a file now"></a>
+</p>
 
 <p align="center">
   <a href="https://github.com/aijacob/aintmathing/actions/workflows/ci.yml"><img src="https://github.com/aijacob/aintmathing/actions/workflows/ci.yml/badge.svg?branch=main" alt="Test status"></a>
+  <a href="https://github.com/aijacob/aintmathing/releases/latest"><img src="https://img.shields.io/github/v/release/aijacob/aintmathing?color=1b2742" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1b2742" alt="MIT licence"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/runtime_dependencies-0-1b2742" alt="No runtime dependencies"></a>
 </p>
 
 <p align="center">
-  <a href="https://aijacob.github.io/aintmathing/"><b>Open the web app</b></a> &nbsp;|&nbsp;
   <a href="#what-it-checks">What it checks</a> &nbsp;|&nbsp;
   <a href="#command-line">Command line</a> &nbsp;|&nbsp;
   <a href="#github-action">GitHub Action</a> &nbsp;|&nbsp;
   <a href="#agent-skill">Agent skill</a> &nbsp;|&nbsp;
-  <a href="#how-it-was-tested">How it was tested</a>
+  <a href="#questions">Questions</a>
 </p>
 
-![Three documents being marked: a quote, a budget and a report. Wrong numbers are circled in red with the right value written next to them.](assets/demo.gif)
+![Three documents being checked: a quote, a budget and a report. Wrong numbers are circled in red with the right value written next to them.](assets/demo.gif)
+
+**aintmathing is a free, open source tool that checks whether the numbers in a document add up.** It reads PDF, Word, Excel, PowerPoint, CSV, Markdown and plain text, finds wrong totals, percentages, growth figures and dates, and shows the working for each one. It uses arithmetic, not AI, so the same file always gets the same answer. Your file never leaves your device.
 
 Your spellchecker will happily pass a quote where the total is wrong. So will most people, right up until the client adds it up.
-
-aintmathing reads PDF, Word, Excel, PowerPoint, CSV, Markdown and plain text. It finds totals that don't add up, percentages that don't match their numbers and dates on the wrong weekday, and shows the working for each one. It uses arithmetic, not AI, so the same file always gets the same answer.
 
 ## It found two typos in a US government table
 
@@ -43,7 +49,7 @@ This is [Table 324](https://www2.census.gov/library/publications/2011/compendia/
 **In a terminal:**
 
 ```bash
-npx aintmathing proposal.docx
+npx github:aijacob/aintmathing proposal.docx
 ```
 
 ```text
@@ -57,6 +63,8 @@ proposal.docx  the math ain't mathing: 2 wrong
 ```
 
 ## What it checks
+
+![Six examples with corrections in red pen: a total, a percentage, a growth figure, a weekday, an Excel SUM that misses a row, and a figure in the text that differs from the table.](assets/checks.png)
 
 | | Examples |
 | --- | --- |
@@ -72,15 +80,23 @@ It reads `1,234.56`, `1.234,56`, `1 234,56`, `1'234.56` and `12,34,567`, Arabic 
 
 Two levels keep it honest. **Wrong** means the document's own numbers prove it. **To look at** means two things disagree and there may be a good reason. Differences that rounding explains are not reported unless you ask with `--notes`.
 
+## Who it is for
+
+- **Freelancers and agencies:** quotes, proposals and invoices, before the client finds the mistake
+- **Finance and operations:** budgets, price lists and supplier invoices, before they are paid
+- **Marketing and analysts:** monthly reports and decks full of percentages and growth figures
+- **Researchers and students:** tables in papers and theses
+- **Anyone writing with ChatGPT or another AI:** sums and percentages are where chatbots slip
+
 ## Command line
 
 Needs Node 20.12 or newer. There is nothing else to install.
 
 ```bash
-npx aintmathing quote.pdf budget.xlsx     # check some files
-npx aintmathing ./proposals               # check a folder
-pbpaste | npx aintmathing -               # check what you copied (Mac)
-Get-Clipboard | npx aintmathing -         # the same in PowerShell
+npx github:aijacob/aintmathing quote.pdf budget.xlsx  # check some files
+npx github:aijacob/aintmathing ./proposals            # check a folder
+pbpaste | npx github:aijacob/aintmathing -            # check what you copied (Mac)
+Get-Clipboard | npx github:aijacob/aintmathing -      # the same in PowerShell
 ```
 
 | Option | What it does |
@@ -97,7 +113,7 @@ It exits with 0 when the numbers hold up, 1 when something is wrong, and 2 when 
 <summary>Use it from JavaScript</summary>
 
 ```bash
-npm install aintmathing
+npm install github:aijacob/aintmathing
 ```
 
 ```js
@@ -179,26 +195,41 @@ A checker opens files that other people made, so it was attacked before release.
 
 ## Questions
 
-<details>
-<summary><b>Can't I just ask a chatbot?</b></summary>
+### How do I check if the totals in a PDF add up?
 
-You can, and it may notice things this doesn't. It may also miss a wrong total in a long table or invent one, and you have to upload the document. This is arithmetic: it takes seconds, gives the same answer every time and runs on your own device.
+Open the [web app](https://aijacob.github.io/aintmathing/) and choose the PDF. It reads the tables, adds up every row and column, and circles any total that is wrong with the right number next to it. Word, Excel, PowerPoint and CSV files work the same way.
 
-</details>
+### How do I check an invoice or quote for calculation errors?
 
-<details>
-<summary><b>Our numbers are rounded. Will it complain?</b></summary>
+Drop it in. It checks quantity times price on each line, then the subtotal, discount, VAT or other tax, and the total. If only one line is wrong and the total is right, it says so.
+
+### Can it find mistakes in Excel formulas?
+
+It finds two common ones: a `SUM` that stops one row early, and numbers stored as text that `SUM` skips. It also compares every total with the cells above and beside it. It is not a full formula audit.
+
+### How do I check the numbers in a report written by AI?
+
+Paste the text or drop in the file. To make a coding agent check its own work, add the [agent skill](#agent-skill).
+
+### Can't I just ask a chatbot?
+
+You can, and it may notice things this doesn't. It may also miss a wrong total in a long table, or invent one.
+
+| | aintmathing | A chatbot | Excel's own error checking |
+| --- | --- | --- | --- |
+| Opens PDF, Word and PowerPoint | Yes | Usually | No |
+| Same answer every time | Yes | No | Yes |
+| Works without uploading the file | Yes | Usually not | Yes, on desktop |
+| Shows the working | Yes | If you ask | No |
+| Understands what the text means | No | Yes | No |
+
+### Our numbers are rounded. Will it complain?
 
 No. Every number is treated as the small range it stands for, so 33.3% three times may make 100%, and 1.2 million agrees with 1,180,000.
 
-</details>
-
-<details>
-<summary><b>Is there something similar?</b></summary>
+### Is there something similar?
 
 [Adds Up](https://github.com/Aphro4266/adds-up) is a set of written instructions for an AI assistant, and [tallycheck](https://github.com/LeeGyeongPil/tallycheck) is an agent skill with a script for Markdown reports in English and Korean. For checking text against its source data, try [numcheck](https://github.com/Paulneumanndev/numcheck). aintmathing is the one that opens your PDF or Excel file without an AI model.
-
-</details>
 
 ## Contributing
 
@@ -214,4 +245,4 @@ If it saved you from sending a wrong total, a star helps other people find it.
 
 ## Licence
 
-[MIT](LICENSE). Made by [Athul Iyju Jacob](https://athuliyjujacob.com). The fonts are Andika and Kalam, both under the SIL Open Font License. The arrests table is a work of the US government and in the public domain.
+[MIT](LICENSE), free for personal and commercial use. Made by [Athul Iyju Jacob](https://athuliyjujacob.com). The fonts are Andika and Kalam, both under the SIL Open Font License. The arrests table is a work of the US government and in the public domain.

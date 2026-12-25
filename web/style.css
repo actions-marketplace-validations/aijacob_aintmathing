@@ -157,3 +157,6 @@ footer { padding-top: 96px; padding-bottom: 48px; color: var(--faint); font-size
   .findings { position: static; max-height: none; margin-top: 24px; }
   .loop, .fix { animation: none; stroke-dashoffset: 0; opacity: 1; }
 }
+
+.checks.questions dl div { display: block; }
+.checks.questions dd { margin-top: 4px; }
