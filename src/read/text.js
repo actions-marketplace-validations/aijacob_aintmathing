@@ -3,7 +3,7 @@ import { cellNumber, styleOf } from '../numbers.js';
 
 const LIST = /^(\s*)(?:([-*+\u2022\u25cf\u25aa\u2013])|(\d{1,3})[.)]|\(?([a-z])\))\s+(.*)$/;
 const unmark = (s) => (s.length > 6000 || !/[*_`~<\\[]/.test(s) ? s : strip(s));
-const strip = (s) => s.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/(\*\*|__|~~)(?=\S)([\s\S]*?\S)\1/g, '$2').replace(/(?<![\p{L}\p{N}*])[*_](?=\S)([^*_\n]*?\S)[*_](?![\p{L}\p{N}])/gu, '$1').replace(/`([^`]+)`/g, '$1').replace(/<br\s*\/?>/gi, ' ').replace(/<\/?(?:b|i|em|strong|sup|sub|span|u|small)[^>]*>/gi, '').replace(/\\([|*_$#-])/g, '$1');
+const strip = (s) => s.replace(/!\[([^\]]{0,1000})\]\([^)]{0,2000}\)/g, '$1').replace(/\[([^\]]{1,1000})\]\([^)]{0,2000}\)/g, '$1').replace(/(\*\*|__|~~)(?=\S)([\s\S]*?\S)\1/g, '$2').replace(/(?<![\p{L}\p{N}*])[*_](?=\S)([^*_\n]*?\S)[*_](?![\p{L}\p{N}])/gu, '$1').replace(/`([^`]+)`/g, '$1').replace(/<br\s*\/?>/gi, ' ').replace(/<\/?(?:b|i|em|strong|sup|sub|span|u|small)[^>]*>/gi, '').replace(/\\([|*_$#-])/g, '$1');
 
 /** "Design: 1,200" lines, one under the other, are a two column table in all but name. */
 const PAIR = /^(?:[-*+\u2022]\s+)?(.{1,60}?)(?::|\s[-\u2013\u2014=]|\.{3,})\s*([^:]*\d[^:]*)$/;

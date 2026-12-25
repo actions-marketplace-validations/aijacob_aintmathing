@@ -16,7 +16,7 @@ function formats(x) {
   const ids = [...part('cellXfs').matchAll(/<(?:\w+:)?xf(\s[^>]*?)?\/?>/g)].map((m) => attr(m[1] ?? '', 'numFmtId') ?? '0');
   return (i) => custom.get(ids[i]) ?? BUILTIN[ids[i]] ?? 'General';
 }
-const bare = (code) => code.replace(/"[^"]*"|\\.|\[[^\]]*\]|_./g, '');
+const bare = (code) => code.replace(/"[^"]*"|\\.|\[[^\]]{0,200}\]|_./g, '');
 const isDate = (code) => { const c = bare(code.replace(/\[(h+|m+|s+)\]/gi, '$1')); return /[dyhs]|m{1,5}/i.test(c) && !/General|[#0]/.test(c); };
 
 /** Show a value roughly the way Excel does: enough to recognise it. */
