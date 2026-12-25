@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { check } from '../src/index.js';
+import { parseXml } from '../src/office/xml.js';
 import { md5, rc4, sha256, sha512, aesDecrypt, aesEncrypt } from '../src/pdf/crypt.js';
 
 const bin = fileURLToPath(new URL('../bin/aintmathing.js', import.meta.url)), fixture = (n) => new Uint8Array(readFileSync(new URL(`./fixtures/${n}.pdf`, import.meta.url)));
@@ -84,4 +85,12 @@ test('the ciphers and hashes agree with the ones in Node', () => {
     assert.equal(hex(aesDecrypt(key, e, iv)), hex(m)); assert.equal(hex(aesEncrypt(key, m, iv)), hex(e.subarray(0, 80)));
   }
   assert.equal(hex(rc4(Buffer.from('Key'), Buffer.from('Plaintext'))), 'bbf316e8d940af0ad3');
+});
+test('a small file that is broken at the end cannot keep it busy', () => {
+  // unclosed tags and comments after the last ">" used to take hours
+  for (const junk of ['<', '<!--', '<a ', '<a b="', '<![CDATA[', '<?x ', '</a ']) {
+    const src = `<a><b c="1">Total 5</b></a>${junk.repeat(Math.ceil(300_000 / junk.length))}`, t = Date.now(), root = parseXml(src);
+    assert.ok(Date.now() - t < 10_000, junk);
+    assert.equal(root.children[0].children[0].children[0].text, 'Total 5');
+  }
 });
