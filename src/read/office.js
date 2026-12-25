@@ -1,6 +1,6 @@
 // Word, Excel and PowerPoint: what a reader sees on the page, as paragraphs and tables.
 import { Package } from '../office/package.js';
-import { attr, child, find, parseXml, unescapeXml } from '../office/xml.js';
+import { attr, child, elements, find, parseXml, unescapeXml, walk } from '../office/xml.js';
 
 const on = (n) => n && !/^(0|false|off|none)$/i.test(attr(n, 'w:val') ?? '1');
 const SKIP = new Set(['w:del', 'w:moveFrom', 'w:instrText', 'w:delText', 'mc:Fallback', 'w:pPr', 'w:rPr', 'w:footnoteReference', 'w:commentReference']);
@@ -24,7 +24,7 @@ function wordText(n) {
 export function readWord(bytes) {
   const pkg = new Package(bytes), main = pkg.main() ?? 'word/document.xml', blocks = [];
   const styles = pkg.text(pkg.rels(main).find((r) => r.type === 'styles')?.path ?? 'word/styles.xml'), names = new Map();
-  for (const m of styles.matchAll(/<w:style\s([^>]*)>([\s\S]*?)<\/w:style>/g)) names.set(attr(m[1], 'w:styleId'), { name: (attr(/<w:name\s([^>]*)\/?>/.exec(m[2])?.[1] ?? '', 'w:val') ?? '').toLowerCase(), list: /<w:numPr>/.test(m[2]) });
+  for (const e of elements(styles, 'style')) names.set(attr(e.attrs, 'w:styleId'), { name: (attr(/<w:name\s([^<>]*)\/?>/.exec(e.body)?.[1] ?? '', 'w:val') ?? '').toLowerCase(), list: /<w:numPr>/.test(e.body) });
   let title = '';
   const para = (p) => {
     const text = wordText(p).replace(/[ \t]+/g, ' ').trim();
@@ -63,7 +63,10 @@ export function readWord(bytes) {
     for (const c of n.children) {
       if (c.name === 'w:p') {
         para(c);
-        for (const b of find(c, 'w:txbxContent')) { let q = b.parent; while (q && q.name !== 'mc:Fallback') q = q.parent; if (!q) body(b); }
+        // A text box inside a text box is found from there, so it is read once.
+        const boxes = [];
+        walk(c, (n) => { if (n.name === 'w:txbxContent') boxes.push(n); return n.name !== 'w:txbxContent' && n.name !== 'mc:Fallback'; });
+        boxes.forEach(body);
       } else if (c.name === 'w:tbl') table(c);
       else if (c.children && !SKIP.has(c.name) && /^(w:(sdt|sdtContent|ins|customXml|smartTag|moveTo|body|document)|mc:.*)$/.test(c.name)) body(c);
     }
@@ -82,7 +85,7 @@ const drawText = (p) => p.children.map((r) => (r.name === 'a:r' || r.name === 'a
 
 export function readSlides(bytes) {
   const pkg = new Package(bytes), main = pkg.main() ?? 'ppt/presentation.xml', rels = new Map(pkg.rels(main).map((r) => [r.id, r])), blocks = [];
-  const order = [...pkg.text(main).matchAll(/<p:sldId\s([^>]*?)\/?>/g)].map((m) => rels.get(attr(m[1], 'r:id'))?.path).filter((p) => p && pkg.has(p));
+  const order = [...pkg.text(main).matchAll(/<p:sldId\s([^<>]*?)\/?>/g)].map((m) => rels.get(attr(m[1], 'r:id'))?.path).filter((p) => p && pkg.has(p));
   order.forEach((path, i) => {
     const page = i + 1, root = parseXml(pkg.text(path));
     if (/^(0|false)$/.test(attr(find(root, 'p:sld')[0] ?? '', 'show') ?? '1')) return;

@@ -70,6 +70,7 @@ export function check(input, opts = {}) {
       stats.tables++; stats.numbers += grid.val.flat().filter(Boolean).length;
       for (const x of f) found.push({ ...x, b: i, style: grid.style, want: asText(x, grid.style) });
       b.rows.slice(0, 1500).forEach((row, r) => row.forEach((c, k) => {
+        if (Date.now() > until) throw new Slow();
         if (!c.text || c.text.length < 6 || c.text.length > 4000 || c.value || !/\d/.test(c.text) && !/[\u0660-\u06f9]/.test(c.text)) return;
         for (const x of [...checkText(c.text, style), ...checkDates(c.text, {}, years)]) found.push({ ...x, b: i, r, c: k, inCell: true, style, want: x.want ?? (x.whole ? '100%' : x.stated ? writeLike(x.expected, x.stated, style) : null) });
       }));

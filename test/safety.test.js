@@ -94,3 +94,30 @@ test('a small file that is broken at the end cannot keep it busy', () => {
     assert.equal(root.children[0].children[0].children[0].text, 'Total 5');
   }
 });
+
+/* Text that is opened and never closed used to be searched again from every place it was opened. A 2 KB file could keep the check busy for ever. */
+const MANY = 100000, ODD = ['<a ', '<a b="', '<!--', '<![CDATA[', '<?', '</', '<a>', '</b>', '&'], fast = (what, parts) => { const t = Date.now(), r = check(parts instanceof Uint8Array ? parts : zip(parts), { name: 'x' }); assert.ok(Date.now() - t < 15000, `${what} took ${Date.now() - t} ms`); return r; };
+const link = (id, type, to) => `<Relationship Id="${id}" Type="x/${type}" Target="${to}"/>`, office = (main, parts) => ({ '[Content_Types].xml': '<Types/>', '_rels/.rels': `<Relationships>${link('a', 'officeDocument', main)}</Relationships>`, ...parts });
+test('damaged Word and PowerPoint files do not freeze it', () => {
+  for (const s of [...ODD, '<w:p>', '<w:r ', '<w:tbl>']) fast(`${s} in the text`, office('word/document.xml', { 'word/document.xml': `<w:document><w:body>${s.repeat(MANY)}` }));
+  for (const s of [...ODD, '<w:style ', '<w:style>', '<w:style w:styleId="a"><w:name ']) fast(`${s} in the styles`, office('word/document.xml', { 'word/document.xml': '<w:document><w:body/></w:document>', 'word/styles.xml': s.repeat(MANY) }));
+  for (const s of ['<Relationship ', '<Relationship Id="']) fast(`${s} in the links`, office('word/document.xml', { 'word/document.xml': '<w:document><w:body/></w:document>', 'word/_rels/document.xml.rels': s.repeat(MANY) }));
+  for (const s of [...ODD, '<p:sp>', '<a:p ']) fast(`${s} on a slide`, office('ppt/presentation.xml', { 'ppt/presentation.xml': '<p:presentation><p:sldId r:id="s"/></p:presentation>', 'ppt/_rels/presentation.xml.rels': `<Relationships>${link('s', 'slide', 'slides/slide1.xml')}</Relationships>`, 'ppt/slides/slide1.xml': `<p:sld>${s.repeat(MANY)}` }));
+});
+test('damaged Excel files do not freeze it', () => {
+  const book = (parts) => office('xl/workbook.xml', { 'xl/workbook.xml': '<workbook><sheets><sheet name="A" r:id="s"/></sheets></workbook>', 'xl/_rels/workbook.xml.rels': `<Relationships>${link('s', 'worksheet', 'worksheets/sheet1.xml')}</Relationships>`, 'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c r="A1" s="0"><v>5</v></c></row></sheetData></worksheet>', ...parts });
+  for (const s of [...ODD, '<row ', '<row>', '<x:row>', '<row r="1"><c ', '<row r="1"><c r="A1"><v>', '<col ']) fast(`${s} in a sheet`, book({ 'xl/worksheets/sheet1.xml': `<worksheet><sheetData>${s.repeat(MANY)}` }));
+  fast('rows inside cells', book({ 'xl/worksheets/sheet1.xml': `<worksheet>${'<row><c>'.repeat(MANY)}${'</c></row>'.repeat(MANY)}</worksheet>` }));
+  for (const s of [...ODD, '<si>', '<si ', '<si><rPh ', '<cellXfs><xf ', '<numFmts>']) fast(`${s} in the strings and styles`, book({ 'xl/sharedStrings.xml': s.repeat(MANY), 'xl/styles.xml': s.repeat(MANY) }));
+  for (const s of ['[', '[$', '&quot;a', '0,']) fast(`${s} in a number format`, book({ 'xl/styles.xml': `<numFmts><numFmt numFmtId="170" formatCode="${s.repeat(MANY)}"/></numFmts><cellXfs><xf numFmtId="170"/></cellXfs>` }));
+});
+test('text boxes inside text boxes are read once', () => {
+  const box = (n) => `<w:p><w:r><w:t>15 x 480 = 7,300</w:t></w:r>${n ? `<w:txbxContent>${box(n - 1)}</w:txbxContent>` : ''}</w:p>`, r = fast('24 text boxes', word(box(24)));
+  assert.equal(r.blocks.length, 25); assert.equal(r.findings.length, 25);
+});
+test('damaged PDFs do not freeze it', () => {
+  const make = (map, tail) => { const objs = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 400]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>', '<</Length 33>>\nstream\nBT /F1 9 Tf 10 10 Td <0041> Tj ET\nendstream', '<</Type/Font/Subtype/Type0/Encoding/Identity-H/ToUnicode 6 0 R>>', `<</Length ${map.length}>>\nstream\n${map}\nendstream`]; return new Uint8Array(Buffer.from(`%PDF-1.4\n${objs.map((o, i) => `${i + 1} 0 obj\n${o}\nendobj\n`).join('')}${tail ?? 'trailer\n<</Root 1 0 R>>\n%%EOF'}`, 'latin1')); };
+  for (const s of ['beginbfchar', 'beginbfrange', 'beginbfrange <1> <2> [', 'beginbfchar <1> < ']) fast(`${s} in a font`, make(s.repeat(MANY)));
+  fast('a font that fills the same table again and again', make(`beginbfrange ${'<0000><ffff><0041>'.repeat(MANY)} endbfrange`));
+  for (const s of ['trailer<<', '1 0 obj<</Type/XRef', '1 0 obj[']) fast(`${s} without an index`, make('', s.repeat(MANY)));
+});

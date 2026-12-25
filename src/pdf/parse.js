@@ -169,6 +169,7 @@ export class Doc {
     this.objStm = new Map();
     this.trailer = null;
     this.rebuilt = false;
+    this.read = 0;
     this.unpacked = 0;
     try {
       this.loadChain();
@@ -275,7 +276,8 @@ export class Doc {
       if (list) list.nums.forEach((n, idx) => { if (!this.xref.has(n)) this.xref.set(n, { stm: num, idx }); });
     }
     for (let i = indexOf(b, 'trailer'); i >= 0; i = indexOf(b, 'trailer', i + 7)) {
-      const t = new Lexer(b, i + 7).obj();
+      const lx = new Lexer(b, i + 7), t = lx.obj();
+      this.took(lx.p - i);
       if (isDict(t) && t.has('Root')) trailer = trailer && !trailer.has('XRefStm') && trailer.has('Encrypt') && !t.has('Encrypt') ? new Map([...trailer, ...t]) : t;
     }
     if (!trailer || !isDict(this.resolve(trailer.get('Root')))) {
@@ -290,11 +292,14 @@ export class Doc {
 
   /** The trailer of a damaged file that says how the file is locked. */
   lastTrailer() {
-    for (let i = lastIndexOf(this.b, 'trailer'); i >= 0; i = i ? lastIndexOf(this.b, 'trailer', i - 1) : -1) { const t = new Lexer(this.b, i + 7).obj(); if (isDict(t) && t.has('Encrypt')) return t; }
+    for (let i = lastIndexOf(this.b, 'trailer'); i >= 0; i = i ? lastIndexOf(this.b, 'trailer', i - 1) : -1) { const lx = new Lexer(this.b, i + 7), t = lx.obj(); this.took(lx.p - i); if (isDict(t) && t.has('Encrypt')) return t; }
     return null;
   }
 
-  tryRead(pos) { try { return this.readObj(pos); } catch { return null; } }
+  tryRead(pos) { try { return this.readObj(pos); } catch (e) { if (e instanceof TooBig) throw e; return null; } }
+
+  /** An object that never ends is read up to the end of the file. Thousands of those would take for ever. */
+  took(n) { if ((this.read += n) > 1e7 + 10 * this.b.length) throw new TooBig('This PDF has too many unfinished parts'); }
 
   readObj(pos, want) {
     const lx = new Lexer(this.b, pos), num = lx.obj(), gen = lx.obj();
@@ -302,6 +307,7 @@ export class Doc {
     if (!(kw instanceof Op) || !kw.op.startsWith('obj') || (want !== undefined && num !== want)) throw new Error('bad object');
     if (kw.op.length > 3) lx.p -= kw.op.length - 3;
     const v = lx.obj();
+    this.took(lx.p - pos);
     if (!isDict(v)) return v instanceof Op || v === EOF ? null : v;
     lx.ws();
     if (!startsWith(this.b, 'stream', lx.p)) return v;
@@ -313,6 +319,7 @@ export class Doc {
     let e = typeof len === 'number' ? s + len : -1;
     if (e < s || e > this.b.length || indexOf(this.b, 'endstream', e, Math.min(this.b.length, e + 24)) < 0) {
       e = indexOf(this.b, 'endstream', s);
+      this.took((e < 0 ? this.b.length : e) - s);
       if (e < 0) e = this.b.length;
       else if (this.b[e - 1] === 10) e -= this.b[e - 2] === 13 ? 2 : 1;
       else if (this.b[e - 1] === 13) e--;
@@ -348,7 +355,7 @@ export class Doc {
           if (i >= 0) { v = new Lexer(s.data, s.offs[i]).obj(); if (v === EOF || v instanceof Op) v = null; }
         }
       } else {
-        try { v = this.readObj(e.off, num); } catch (err) { if (!this.rebuilt) { this.cache.clear(); this.rebuild(); return this.get(num); } }
+        try { v = this.readObj(e.off, num); } catch (err) { if (err instanceof TooBig) throw err; if (!this.rebuilt) { this.cache.clear(); this.rebuild(); return this.get(num); } }
       }
     }
     this.cache.set(num, v);

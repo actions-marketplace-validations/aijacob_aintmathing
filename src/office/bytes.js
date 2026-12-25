@@ -52,3 +52,14 @@ export const startsWith = (b, s, at = 0) => {
   return true;
 };
 
+/** Every piece of text between two marks. Reads the text once, also when the second mark is missing. */
+export const between = (src, open, close) => {
+  const out = [];
+  for (let i = src.indexOf(open); i >= 0;) {
+    const a = i + open.length, e = src.indexOf(close, a);
+    if (e < 0) break;
+    out.push(src.slice(a, e));
+    i = src.indexOf(open, e + close.length);
+  }
+  return out;
+};
