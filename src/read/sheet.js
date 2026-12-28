@@ -1,22 +1,22 @@
 // Excel: visible sheets as tables, with real values, the way they are shown, and their formulas.
 import { Package } from '../office/package.js';
-import { attr, unescapeXml } from '../office/xml.js';
+import { attr, elements, unescapeXml, without } from '../office/xml.js';
 import { cellNumber } from '../numbers.js';
 
 const colNum = (s) => { let n = 0; for (const c of s) n = n * 26 + c.charCodeAt(0) - 64; return n; };
 const colName = (n) => { let s = ''; while (n > 0) { s = String.fromCharCode(65 + ((n - 1) % 26)) + s; n = Math.floor((n - 1) / 26); } return s; };
 const yes = (v) => v === '1' || v === 'true';
-const plain = (x) => unescapeXml([...x.replace(/<(\w+:)?rPh[\s>][\s\S]*?<\/(\w+:)?rPh>/g, '').matchAll(/<(?:\w+:)?t(?:\s[^>]*)?>([^<]*)</g)].map((m) => m[1]).join(''));
-const ROW = /<((?:\w+:)?)row(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/\1row>)/g, CELL = /<((?:\w+:)?)c(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/\1c>)/g, COL = /<(?:\w+:)?col\s([^>]*?)\/?>/g;
+const plain = (x) => unescapeXml([...(x.includes('rPh') ? without(x, 'rPh') : x).matchAll(/<(?:\w+:)?t(?:\s[^<>]*)?>([^<]*)</g)].map((m) => m[1]).join(''));
+const COL = /<(?:\w+:)?col\s([^<>]*?)\/?>/g;
 const BUILTIN = { 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00', 9: '0%', 10: '0.00%', 11: '0.00E+00', 14: 'd/m/yyyy', 15: 'd-mmm-yy', 16: 'd-mmm', 17: 'mmm-yy', 18: 'h:mm', 19: 'h:mm:ss', 20: 'h:mm', 21: 'h:mm:ss', 22: 'd/m/yyyy h:mm', 37: '#,##0;(#,##0)', 38: '#,##0;(#,##0)', 39: '#,##0.00;(#,##0.00)', 40: '#,##0.00;(#,##0.00)', 41: '#,##0', 42: '#,##0', 43: '#,##0.00', 44: '#,##0.00', 45: 'mm:ss', 46: '[h]:mm:ss', 47: 'mm:ss' };
 
 function formats(x) {
-  const part = (n) => new RegExp(`<(?:\\w+:)?${n}[\\s>][\\s\\S]*?</(?:\\w+:)?${n}>`).exec(x)?.[0] ?? '';
-  const custom = new Map([...part('numFmts').matchAll(/<(?:\w+:)?numFmt\s([^>]*?)\/?>/g)].map((m) => [attr(m[1], 'numFmtId'), attr(m[1], 'formatCode') ?? '']));
-  const ids = [...part('cellXfs').matchAll(/<(?:\w+:)?xf(\s[^>]*?)?\/?>/g)].map((m) => attr(m[1] ?? '', 'numFmtId') ?? '0');
-  return (i) => custom.get(ids[i]) ?? BUILTIN[ids[i]] ?? 'General';
+  const part = (n) => elements(x, n)[0]?.body ?? '';
+  const custom = new Map([...part('numFmts').matchAll(/<(?:\w+:)?numFmt\s([^<>]*?)\/?>/g)].map((m) => [attr(m[1], 'numFmtId'), attr(m[1], 'formatCode') ?? '']));
+  const ids = [...part('cellXfs').matchAll(/<(?:\w+:)?xf(\s[^<>]*?)?\/?>/g)].map((m) => attr(m[1] ?? '', 'numFmtId') ?? '0');
+  return (i) => { const code = custom.get(ids[i]) ?? BUILTIN[ids[i]] ?? 'General'; return code.length > 255 ? 'General' : code; }; // Excel takes no more than 255
 }
-const bare = (code) => code.replace(/"[^"]*"|\\.|\[[^\]]{0,200}\]|_./g, '');
+const bare = (code) => code.replace(/"[^"]*"|\\.|\[[^[\]]*\]|_./g, '');
 const isDate = (code) => { const c = bare(code.replace(/\[(h+|m+|s+)\]/gi, '$1')); return /[dyhs]|m{1,5}/i.test(c) && !/General|[#0]/.test(c); };
 
 /** Show a value roughly the way Excel does: enough to recognise it. */
@@ -47,24 +47,24 @@ const dateText = (v, code) => {
 export function readSheets(bytes) {
   const pkg = new Package(bytes), main = pkg.main() ?? 'xl/workbook.xml', wb = pkg.text(main), rels = new Map(pkg.rels(main).map((r) => [r.id, r])), blocks = [], notes = [];
   let count = 0, size = 0;
-  const strings = [...pkg.text([...rels.values()].find((r) => r.type === 'sharedStrings')?.path ?? 'xl/sharedStrings.xml').matchAll(/<((?:\w+:)?)si(?:\s[^>]*)?(?:\/>|>([\s\S]*?)<\/\1si>)/g)].map((m) => plain(m[2] ?? ''));
+  const strings = elements(pkg.text([...rels.values()].find((r) => r.type === 'sharedStrings')?.path ?? 'xl/sharedStrings.xml'), 'si').map((e) => plain(e.body));
   const fmt = formats(pkg.text([...rels.values()].find((r) => r.type === 'styles')?.path ?? 'xl/styles.xml'));
-  for (const s of wb.matchAll(/<(?:\w+:)?sheet\s([^>]*?)\/?>/g)) {
+  for (const s of wb.matchAll(/<(?:\w+:)?sheet\s([^<>]*?)\/?>/g)) {
     const rel = rels.get(attr(s[1], 'r:id') ?? /\w+:id\s*=\s*"([^"]*)"/.exec(s[1])?.[1]), name = attr(s[1], 'name') ?? '';
     if (rel?.type !== 'worksheet' || !pkg.has(rel.path)) continue;
     if ((attr(s[1], 'state') ?? 'visible') !== 'visible') { notes.push(`Hidden sheet "${name}" was not checked`); continue; }
     const x = pkg.text(rel.path), grid = new Map(), hidden = [];
     for (const m of x.matchAll(COL)) if (yes(attr(m[1], 'hidden'))) hidden.push([+attr(m[1], 'min'), +attr(m[1], 'max')]);
     let row = 0;
-    for (const r of x.matchAll(ROW)) {
-      row = +(attr(r[2] ?? '', 'r') ?? row + 1);
-      if (!r[3] || row > 20000) continue;
+    for (const r of elements(x, 'row')) {
+      row = +(attr(r.attrs, 'r') ?? row + 1);
+      if (!r.body || row > 20000) continue;
       let col = 0;
       const cells = new Map();
-      for (const c of r[3].matchAll(CELL)) {
-        const a = c[2] ?? '', ref = attr(a, 'r');
+      for (const { attrs: a, body } of elements(r.body, 'c')) {
+        const ref = attr(a, 'r');
         col = ref ? colNum(ref.replace(/\d+/g, '').toUpperCase()) : col + 1;
-        const type = attr(a, 't') ?? 'n', body = c[3] ?? '', v = /<(?:\w+:)?v(?:\s[^>]*)?>([^<]*)</.exec(body)?.[1], f = /<(?:\w+:)?f(?:\s[^>]*)?>([^<]*)</.exec(body)?.[1], hasF = /<(?:\w+:)?f[\s>/]/.test(body);
+        const type = attr(a, 't') ?? 'n', v = /<(?:\w+:)?v(?:\s[^<>]*)?>([^<]*)</.exec(body)?.[1], f = /<(?:\w+:)?f(?:\s[^<>]*)?>([^<]*)</.exec(body)?.[1], hasF = /<(?:\w+:)?f[\s>/]/.test(body);
         if (v === undefined && type !== 'inlineStr') continue;
         const cell = { formula: hasF ? unescapeXml(f ?? '') || '=' : undefined, ref: `${colName(col)}${row}` };
         if (type === 'n') {

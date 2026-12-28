@@ -29,7 +29,7 @@ export class Package {
     const p = part === '' ? '_rels/.rels' : relsPath(part);
     if (!this.relCache.has(p)) {
       const list = [];
-      for (const m of this.text(p).matchAll(/<(?:\w+:)?Relationship\s((?:[^>"']|"[^"]*"|'[^']*')*?)\/?>/g)) {
+      for (const m of this.text(p).matchAll(/<(?:\w+:)?Relationship\s((?:[^<>"']|"[^"<]*"|'[^'<]*')*?)\/?>/g)) {
         const target = attr(m[1], 'Target') ?? '', external = attr(m[1], 'TargetMode') === 'External';
         list.push({ id: attr(m[1], 'Id'), type: (attr(m[1], 'Type') ?? '').split('/').pop(), target, external, path: external ? null : ((q) => this.zip.key(q) ?? q)(norm(part, target.split('#')[0])) });
       }
