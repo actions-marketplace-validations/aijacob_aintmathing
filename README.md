@@ -19,7 +19,7 @@
   <a href="https://github.com/aijacob/aintmathing/actions/workflows/ci.yml"><img src="https://github.com/aijacob/aintmathing/actions/workflows/ci.yml/badge.svg?branch=main" alt="Test status"></a>
   <a href="https://github.com/aijacob/aintmathing/releases/latest"><img src="https://img.shields.io/github/v/release/aijacob/aintmathing?color=1b2742" alt="Latest release"></a>
   <a href="https://www.npmjs.com/package/aintmathing"><img src="https://img.shields.io/npm/v/aintmathing?color=1b2742" alt="npm version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1b2742" alt="MIT licence"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-1b2742" alt="Apache 2.0 licence"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/runtime_dependencies-0-1b2742" alt="No runtime dependencies"></a>
 </p>
 
@@ -246,4 +246,10 @@ If it saved you from sending a wrong total, a star helps other people find it.
 
 ## Licence
 
-[MIT](LICENSE), free for personal and commercial use. Made by [Athul Iyju Jacob](https://athuliyjujacob.com). The fonts are Andika and Kalam, both under the SIL Open Font License. The arrests table is a work of the US government and in the public domain.
+[Apache 2.0](LICENSE), free for personal and commercial use. Made by [Athul Iyju Jacob](https://athuliyjujacob.com). The fonts are Andika and Kalam, both under the SIL Open Font License. The arrests table is a work of the US government and in the public domain.
+
+**Using aintmathing in your own project?** If you share it or something built on it, keep the [NOTICE](https://github.com/aijacob/aintmathing/blob/main/NOTICE) file with it, as the licence asks. A visible credit is optional and always welcome:
+
+```md
+[![Made with aintmathing](https://img.shields.io/badge/made_with-aintmathing-1b2742)](https://github.com/aijacob/aintmathing)
+```

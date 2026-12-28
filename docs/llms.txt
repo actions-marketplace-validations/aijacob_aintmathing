@@ -14,10 +14,10 @@
 - Can it find mistakes in Excel formulas? It finds two common ones: a SUM that stops one row early, and numbers stored as text that SUM skips. It also compares every total with the cells above and beside it.
 - How do I check the numbers in a report written by AI? Paste the text or drop in the file. Chatbots can get sums, percentages and weekdays wrong. aintmathing recalculates them with plain arithmetic, so the same file always gets the same answer.
 - Are my files uploaded? No. The check runs inside the web page on your device, and the page is blocked from making any connection. You can save it and use it without internet.
-- What does it cost? Nothing. It is free and open source under the MIT licence, with no account.
+- What does it cost? Nothing. It is free and open source under the Apache 2.0 licence, with no account.
 
 ## Limits
 
 It compares a document's numbers with each other. It cannot tell whether a number is true, and it cannot read scans.
 
-Made by Athul Iyju Jacob (https://athuliyjujacob.com). MIT licence.
+Made by Athul Iyju Jacob (https://athuliyjujacob.com). Apache 2.0 licence.
