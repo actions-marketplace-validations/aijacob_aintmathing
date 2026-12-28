@@ -5,7 +5,7 @@
   "type": "module",
   "bin": { "aintmathing": "bin/aintmathing.js" },
   "exports": { ".": "./src/index.js" },
-  "files": ["src", "bin", "skills", "README.md", "LICENSE"],
+  "files": ["src", "bin", "skills", "README.md", "LICENSE", "NOTICE"],
   "scripts": {
     "test": "node --test test/numbers.test.js test/tables.test.js test/text.test.js test/files.test.js test/cli.test.js test/safety.test.js",
     "build": "node scripts/build.js"
@@ -13,7 +13,7 @@
   "engines": { "node": ">=20.12" },
   "keywords": ["proofreading", "proofread", "numbers", "number-checker", "calculation-errors", "invoice-checker", "arithmetic", "fact-check", "invoice", "quote", "proposal", "report", "spreadsheet", "excel", "word", "powerpoint", "pdf", "docx", "xlsx", "pptx", "markdown", "linter", "percentages", "totals", "ai-generated", "llm", "cli", "github-action", "pre-commit", "agent-skill", "offline"],
   "author": "Athul Iyju Jacob <aijacob@oldport.ae> (https://athuliyjujacob.com)",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/aijacob/aintmathing.git" },
   "bugs": "https://github.com/aijacob/aintmathing/issues",
   "homepage": "https://aijacob.github.io/aintmathing/",
